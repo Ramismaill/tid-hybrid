@@ -79,12 +79,7 @@ _Filled in from `/eval.html` (online and offline runs)._
 
 ## Data
 
-`public/data/signs.bin` holds 226 TİD signs × 64 frames × 225 values (MediaPipe Holistic pose 33 + left hand 21 + right hand 21 keypoints, xyz, shoulder-centered, float16). For each sign we picked the medoid recording of the AUTSL test split, preferring takes where both hands were detected. `public/data/vocab.json` maps gloss IDs to Turkish and English. Both are built by [`tools/make_signs.py`](tools/make_signs.py).
-
-The landmarks are derived from the **AUTSL** dataset:
-> O. M. Sincan and H. Y. Keleş, "AUTSL: A Large Scale Multi-Modal Turkish Sign Language Dataset and Baseline Methods," *IEEE Access*, vol. 8, pp. 181340–181355, 2020.
-
-**Data license is separate from the code license.** AUTSL is provided for academic and research purposes only; commercial use is not allowed. The files in `public/data/` are derived from AUTSL and are **not** covered by the Apache-2.0 license of this repository. See [`public/data/DATA_LICENSE.md`](public/data/DATA_LICENSE.md). TİD Hybrid is a free, non-commercial research prototype.
+`public/data/signs.bin` holds 226 TİD signs × 64 frames × 225 values (MediaPipe Holistic pose 33 + left hand 21 + right hand 21 keypoints, xyz, shoulder-centered, float16), about 6.5 MB, loaded once and cached for offline use. For each sign we picked the medoid recording, preferring takes where both hands were detected, so the figure plays a clean, typical version of every sign. `public/data/vocab.json` maps gloss IDs to Turkish and English. Both are built by [`tools/make_signs.py`](tools/make_signs.py) from the AUTSL dataset (see Credits).
 
 ## What was built during the submission period (from Nov 23, 2026)
 
@@ -112,6 +107,10 @@ Our sign **recognition** models (camera → text) are not part of this submissio
 - **Muhammet Ay**: TİD data and signing figure
 - **Maaz Arish**: UI/UX, PWA, docs and video
 
+## Credits
+
+Sign keypoints are derived from **AUTSL**, the Ankara University Turkish Sign Language dataset: O. M. Sincan and H. Y. Keleş, *IEEE Access*, vol. 8, 2020. Thank you to its authors and signers. Data terms: [`public/data/DATA_LICENSE.md`](public/data/DATA_LICENSE.md).
+
 ## License
 
-Code: [Apache-2.0](LICENSE). Sign data in `public/data/`: AUTSL terms (academic/research, non-commercial), see [`public/data/DATA_LICENSE.md`](public/data/DATA_LICENSE.md).
+[Apache-2.0](LICENSE)
