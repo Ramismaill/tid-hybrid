@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+  <body
+    style="margin: 0; background: #1a1a2e; color: #eee; font-family: sans-serif"
+  >
+    <div style="padding: 8px">
+      <input id="q" value="anne baba cay icmek" size="40" />
+      <button id="go">Play</button>
+      <select id="sp">
+        <option>0.75</option>
+        <option selected>1</option>
+        <option>1.5</option>
+      </select>
+      <span id="now"></span>
+    </div>
+    <canvas id="c" style="width: 100vw; height: 85vh; display: block"></canvas>
+    <script type="module">
+      import { createPlayer } from "/src/avatar/player.ts";
+      import { loadVocab } from "/src/vocab.ts";
+      const vocab = await loadVocab();
+      const tr = Object.fromEntries(vocab.signs.map((s) => [s.id, s.tr]));
+      const now = document.getElementById("now");
+      const player = createPlayer(document.getElementById("c"));
+      document.getElementById("sp").onchange = (e) =>
+        player.setSpeed(+e.target.value);
+      document.getElementById("go").onclick = async () => {
+        const ids = document.getElementById("q").value.trim().split(/\s+/);
+        now.textContent = "...";
+        await player.playSequence(
+          ids,
+          (id, i) => (now.textContent = `${i + 1}. ${tr[id] ?? id}`),
+        );
+        now.textContent += "  ✓";
+      };
+    </script>
+  </body>
+</html>
