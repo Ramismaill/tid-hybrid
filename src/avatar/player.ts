@@ -1,7 +1,7 @@
 // TİD skeleton player — trims rest frames, anchors hands to wrists,
 // normalizes body size/tilt per clip, and blends signs with eased transitions.
 import * as THREE from "three";
-import { SkeletonFigure } from "./skeleton";
+import { SkeletonFigure, DEFAULT_SKELETON_OPTS } from "./skeleton";
 import { getSign, loadVocab, loadSignData } from "../vocab";
 
 type Frame = number[];
@@ -341,6 +341,21 @@ export function createPlayer(canvas: HTMLCanvasElement) {
   camera.position.set(0, 1.3, 2.2);
   camera.lookAt(0, 1.3, 0);
 
+  // Auto-framing, in shoulder-widths: from above the head down to just below the
+  // resting hands, wide enough for both arms. Tweak these to zoom in or out.
+  const FRAME_TOP = 0.95, FRAME_BOTTOM = 1.4, FRAME_SIDE = 1.15, FRAME_MARGIN = 1.04;
+  let bodyW = 0;
+  const frame = () => {
+    if (!bodyW) return;
+    const W = bodyW * DEFAULT_SKELETON_OPTS.scale, y0 = DEFAULT_SKELETON_OPTS.yOffset;
+    const top = y0 + FRAME_TOP * W, bottom = y0 - FRAME_BOTTOM * W;
+    const cy = (top + bottom) / 2, halfH = (top - bottom) / 2, halfW = FRAME_SIDE * W;
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const d = Math.max(halfH / t, halfW / (t * camera.aspect)) * FRAME_MARGIN;
+    camera.position.set(0, cy, d);
+    camera.lookAt(0, cy, 0);
+  };
+
   const figure = new SkeletonFigure();
   scene.add(figure.group);
 
@@ -352,6 +367,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    frame();
     needsRender = true;
   };
   new ResizeObserver(resize).observe(canvas);
@@ -425,6 +441,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     const raws = await Promise.all(glosses.map(loadRaw));
     if (run !== runId) return;
     figure.setOpts({ bodyWidth: refWidth });
+    if (bodyW !== refWidth) { bodyW = refWidth; frame(); }
 
     const debug: Record<string, unknown>[] = [];
     const clips: (Clip | null)[] = raws.map((frames, i) => {

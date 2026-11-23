@@ -56,7 +56,7 @@ const SIZE = {
   headY: 0.33,
   headEdge: 0.025,
   headLift: 0.06,
-  headRise: 0.6, // resting head height above the shoulder line
+  headRise: 0.5, // resting head height above the shoulder line
   headFollow: 0.35, // how much the head follows the real recording (0 = fixed, 1 = raw)
   eye: 0.035,
   brow: 0.012,
@@ -65,8 +65,8 @@ const SIZE = {
   mouth: 0.016,
   smile: 0.025,
   finger: 0.028,
-  fingerEdge: 0.012,
-  tip: 0.04,
+  fingerEdge: 0.018,
+  tip: 0.045,
   faceEyeX: 0.1,
   faceEyeY: 0.04,
   faceMouthY: 0.14,
@@ -74,6 +74,7 @@ const SIZE = {
   widthSmooth: 0.08, // how fast the figure's size follows the recording (0–1)
   relaxFrom: 0.7, // hand starts relaxing when the wrist is this far down (0 = shoulders, 1 = hips)
   relaxAmount: 0.5, // how much the fingers fold toward the palm when fully relaxed
+  handScale: 1.3, // hands drawn larger: handshape carries most of the meaning
 };
 
 const COL = {
@@ -213,8 +214,7 @@ class Hand {
       // thumb (1–4) and index finger (5–8) get the lighter tone
       this.bones.push(new Capsule(group, j <= 8 ? hi : base, ORDER.finger));
     });
-    for (const t of FINGER_TIPS)
-      this.tips.push(disc(group, t <= 8 ? hi : base, ORDER.tip));
+    for (const t of FINGER_TIPS) this.tips.push(disc(group, hi, ORDER.tip));
   }
   update(p: THREE.Vector2[], W: number) {
     this.palm.set(PALM.map((i) => p[i]));
@@ -345,6 +345,10 @@ export class SkeletonFigure {
       .addVectors(P[11], P[12])
       .multiplyScalar(0.5);
     const V = (x: number, y: number) => new THREE.Vector2(x, y);
+
+    // Bigger hands, scaled around the wrist.
+    for (const h of [this.lh, this.rh])
+      for (let i = 1; i < 21; i++) h[i].sub(h[0]).multiplyScalar(SIZE.handScale).add(h[0]);
 
     // A hand hanging low is shown relaxed: fingers folded toward the palm (no rakes or loops).
     for (const h of [this.lh, this.rh]) {
