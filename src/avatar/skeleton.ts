@@ -154,12 +154,16 @@ class Capsule {
     this.capB.position.set(b.x, b.y, 0);
     this.capB.scale.setScalar(r);
   }
+  setOrder(o: number) {
+    this.rect.renderOrder = this.capA.renderOrder = this.capB.renderOrder = o;
+  }
 }
 
 /** A filled polygon whose corners are updated every frame. */
 class Poly {
   private pos: Float32Array;
   private geo = new THREE.BufferGeometry();
+  private mesh: THREE.Mesh;
   constructor(
     group: THREE.Group,
     mat: THREE.Material,
@@ -171,7 +175,7 @@ class Poly {
     const idx: number[] = [];
     for (let i = 1; i < corners - 1; i++) idx.push(0, i, i + 1); // triangle fan
     this.geo.setIndex(idx);
-    const mesh = new THREE.Mesh(this.geo, mat);
+    const mesh = (this.mesh = new THREE.Mesh(this.geo, mat));
     mesh.renderOrder = order;
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -183,6 +187,9 @@ class Poly {
       this.pos[i * 3 + 2] = 0;
     });
     this.geo.attributes.position.needsUpdate = true;
+  }
+  setOrder(o: number) {
+    this.mesh.renderOrder = o;
   }
 }
 
@@ -220,6 +227,14 @@ class Hand {
       this.tips[k].scale.setScalar(SIZE.tip * W);
     });
   }
+  /** The front hand is drawn on top of the back hand. */
+  setFront(front: boolean) {
+    const k = front ? 4 : 0;
+    this.palm.setOrder(ORDER.palm + k);
+    this.edges.forEach((e) => e.setOrder(ORDER.fingerEdge + k));
+    this.bones.forEach((b) => b.setOrder(ORDER.finger + k));
+    this.tips.forEach((t) => (t.renderOrder = ORDER.tip + k));
+  }
 }
 
 export class SkeletonFigure {
@@ -228,6 +243,7 @@ export class SkeletonFigure {
   private cx = 0;
   private cy = 0;
   private Ws = 0; // smoothed shoulder width
+  private leftInFront = false;
   private lastLeft: number[] | null = null;
   private lastRight: number[] | null = null;
 
@@ -397,6 +413,17 @@ export class SkeletonFigure {
 
     this.leftHand.update(this.lh, W);
     this.rightHand.update(this.rh, W);
+    // Depth: the hand closer to the camera (smaller MediaPipe z) is drawn on top.
+    // A small margin keeps the hands from flickering when they are at the same depth.
+    const lw =
+      this.lh[0].distanceTo(P[15]) < this.lh[0].distanceTo(P[16]) ? 15 : 16;
+    const rw = lw === 15 ? 16 : 15;
+    const dz = flat[rw * 3 + 2] - flat[lw * 3 + 2]; // > 0 means the left hand is closer
+    const margin = 0.1 * (this.opts.bodyWidth ?? 0.3);
+    if (dz > margin) this.leftInFront = true;
+    else if (dz < -margin) this.leftInFront = false;
+    this.leftHand.setFront(this.leftInFront);
+    this.rightHand.setFront(!this.leftInFront);
     this.group.visible = true;
   }
 
