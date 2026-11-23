@@ -2,7 +2,7 @@
 // All values come from .env (never commit .env). See .env.example.
 import { initializeApp } from "firebase/app";
 import { getAI, GoogleAIBackend } from "firebase/ai";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 const env = import.meta.env;
 
@@ -20,13 +20,13 @@ export const app = initializeApp({
   appId: env.VITE_FIREBASE_APP_ID || "missing-app-id",
 });
 
-// App Check is required by the hackathon. On localhost we use the debug provider:
+// App Check is required by the hackathon. Provider: reCAPTCHA v3 (free, no billing). On localhost we use the debug provider:
 // the browser console prints a debug token on first run; register it in
 // Firebase console → App Check → Apps → Manage debug tokens.
 if (env.VITE_RECAPTCHA_SITE_KEY) {
   if (env.DEV) (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APPCHECK_DEBUG_TOKEN || true;
   initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_SITE_KEY),
+    provider: new ReCaptchaV3Provider(env.VITE_RECAPTCHA_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
   });
 }

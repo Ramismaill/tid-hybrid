@@ -38,6 +38,14 @@ function init() {
         unknown: Schema.array({ items: Schema.string() }),
       },
     });
+    // Cloud Gemini rejects a 226-value enum ("too much branching"), so the cloud gets plain strings.
+    // Safety is unchanged: the gloss list is in the system prompt and clean() drops any invalid id.
+    const cloudSchema = Schema.object({
+      properties: {
+        glosses: Schema.array({ items: Schema.string() }),
+        unknown: Schema.array({ items: Schema.string() }),
+      },
+    });
     const lexicon = v.signs.map((s) => `${s.id}: ${s.en}`).join("\n");
     const system =
       "You translate sentences into Turkish Sign Language (TİD) gloss sequences.\n" +
@@ -51,7 +59,7 @@ function init() {
       inCloudParams: {
         model: CLOUD_MODEL,
         systemInstruction: system,
-        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+        generationConfig: { responseMimeType: "application/json", responseSchema: cloudSchema, temperature: 0 },
       },
       onDeviceParams: {
         createOptions: {
@@ -68,7 +76,7 @@ function init() {
       inCloudParams: {
         model: CLOUD_MODEL,
         systemInstruction: system,
-        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+        generationConfig: { responseMimeType: "application/json", responseSchema: cloudSchema, temperature: 0 },
       },
     } as any);
 
