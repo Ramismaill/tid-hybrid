@@ -41,7 +41,10 @@ export function buildIndex(signs: SignEntry[]): Map<string, string> {
   for (const s of signs) {
     idx.set(fold(s.tr), s.id);
     idx.set(s.id.replace(/_/g, " "), s.id);
-    for (const en of s.en.split("/")) idx.set(fold(en), s.id);
+    for (const en of s.en.split("/")) {
+      const base = fold(en.replace(/\(.*?\)/g, ""));   // "orange (color)" → "orange"
+      if (base && !idx.has(base)) idx.set(base, s.id);
+    }
     // verbs: "calismak" → also match stem "calis"
     const t = fold(s.tr);
     if (/(mak|mek)$/.test(t)) idx.set(t.slice(0, -3), s.id);

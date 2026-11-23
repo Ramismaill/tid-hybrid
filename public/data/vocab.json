@@ -190,7 +190,7 @@
    "id": "ben",
    "index": 30,
    "tr": "ben",
-   "en": "I"
+   "en": "I / me"
   },
   {
    "id": "benzin",
@@ -316,7 +316,7 @@
    "id": "devlet",
    "index": 51,
    "tr": "devlet",
-   "en": "state"
+   "en": "state / government"
   },
   {
    "id": "doktor",
@@ -453,8 +453,8 @@
   {
    "id": "gol",
    "index": 74,
-   "tr": "gol",
-   "en": "goal"
+   "tr": "göl",
+   "en": "lake"
   },
   {
    "id": "gomlek",
@@ -484,7 +484,7 @@
    "id": "hafif",
    "index": 79,
    "tr": "hafif",
-   "en": "lightweight"
+   "en": "light (weight)"
   },
   {
    "id": "hakli",
@@ -550,7 +550,7 @@
    "id": "helal",
    "index": 90,
    "tr": "helal",
-   "en": "well done"
+   "en": "well done / bravo"
   },
   {
    "id": "hep",
@@ -562,7 +562,7 @@
    "id": "hic",
    "index": 92,
    "tr": "hiç",
-   "en": "never"
+   "en": "never / none"
   },
   {
    "id": "hoscakal",
@@ -748,7 +748,7 @@
    "id": "kucak",
    "index": 123,
    "tr": "kucak",
-   "en": "hug"
+   "en": "hug / lap"
   },
   {
    "id": "leke",
@@ -820,7 +820,7 @@
    "id": "musluk",
    "index": 135,
    "tr": "musluk",
-   "en": "tap"
+   "en": "tap / faucet"
   },
   {
    "id": "nasil",
@@ -1000,7 +1000,7 @@
    "id": "saat",
    "index": 165,
    "tr": "saat",
-   "en": "clock"
+   "en": "clock / hour / watch"
   },
   {
    "id": "sabun",
@@ -1042,7 +1042,7 @@
    "id": "seker",
    "index": 172,
    "tr": "şeker",
-   "en": "sugar"
+   "en": "sugar / candy"
   },
   {
    "id": "selam",
@@ -1060,7 +1060,7 @@
    "id": "sen",
    "index": 175,
    "tr": "sen",
-   "en": "you"
+   "en": "you / your"
   },
   {
    "id": "senet",
@@ -1078,13 +1078,13 @@
    "id": "ses",
    "index": 178,
    "tr": "ses",
-   "en": "sound"
+   "en": "sound / voice"
   },
   {
    "id": "sevmek",
    "index": 179,
    "tr": "sevmek",
-   "en": "love"
+   "en": "love / like"
   },
   {
    "id": "seytan",
@@ -1114,7 +1114,7 @@
    "id": "soz",
    "index": 184,
    "tr": "söz",
-   "en": "promise"
+   "en": "promise / word"
   },
   {
    "id": "sut",
@@ -1150,7 +1150,7 @@
    "id": "tatli",
    "index": 190,
    "tr": "tatlı",
-   "en": "dessert"
+   "en": "sweet / dessert"
   },
   {
    "id": "tavan",
@@ -1204,7 +1204,7 @@
    "id": "turuncu",
    "index": 199,
    "tr": "turuncu",
-   "en": "orange"
+   "en": "orange (color)"
   },
   {
    "id": "tuvalet",
