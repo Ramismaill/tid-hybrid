@@ -2,6 +2,7 @@
 // All values come from .env (never commit .env). See .env.example.
 import { initializeApp } from "firebase/app";
 import { getAI, GoogleAIBackend } from "firebase/ai";
+import { getRemoteConfig, fetchAndActivate, getValue } from "firebase/remote-config";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 const env = import.meta.env;
@@ -32,3 +33,25 @@ if (env.VITE_RECAPTCHA_SITE_KEY) {
 }
 
 export const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+// Remote Config: routing knobs we can change from the console without redeploying.
+// Offline-safe: falls back to the last fetched values, then to these defaults.
+export interface Knobs { maxDeviceWords: number; cloudModel: string; enableCloud: boolean }
+const DEFAULTS = { max_device_words: 12, cloud_model: "gemini-3.5-flash-lite", enable_cloud: true };
+let knobsP: Promise<Knobs> | null = null;
+export function loadKnobs(): Promise<Knobs> {
+  return (knobsP ??= (async () => {
+    const rc = getRemoteConfig(app);
+    rc.settings.minimumFetchIntervalMillis = env.DEV ? 60_000 : 3_600_000;
+    rc.defaultConfig = DEFAULTS;
+    if (hasCloudConfig && navigator.onLine) {
+      // Never block a translation on the network for more than 1.5 s.
+      await Promise.race([fetchAndActivate(rc).catch(() => false), new Promise((r) => setTimeout(r, 1500))]);
+    }
+    return {
+      maxDeviceWords: getValue(rc, "max_device_words").asNumber() || DEFAULTS.max_device_words,
+      cloudModel: getValue(rc, "cloud_model").asString() || DEFAULTS.cloud_model,
+      enableCloud: getValue(rc, "enable_cloud").asBoolean(),
+    };
+  })().catch(() => ({ maxDeviceWords: 12, cloudModel: DEFAULTS.cloud_model, enableCloud: true })));
+}

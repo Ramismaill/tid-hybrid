@@ -10,7 +10,7 @@
 // Every model call is constrained to the 226 gloss ids via a JSON schema,
 // so the model cannot invent signs the avatar can't play.
 import { getGenerativeModel, InferenceMode, Schema } from "firebase/ai";
-import { ai, hasCloudConfig } from "./firebase";
+import { ai, hasCloudConfig, loadKnobs, type Knobs } from "./firebase";
 import { loadVocab, type SignEntry } from "./vocab";
 import { buildIndex, fold, lexiconTranslate } from "./lexicon";
 
@@ -23,14 +23,13 @@ export interface TranslateResult {
   ms: number;
 }
 
-const CLOUD_MODEL = "gemini-3.5-flash-lite"; // Firebase hybrid default (Nov 2026)
-const MAX_DEVICE_WORDS = 12;
 const CACHE_KEY = "tid-cache-v1";
 
-let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[] }> | null = null;
+let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
 
 function init() {
-  return (ready ??= loadVocab().then((v) => {
+  return (ready ??= Promise.all([loadVocab(), loadKnobs()]).then(([v, knobs]) => {
+    const CLOUD_MODEL = knobs.cloudModel;
     const ids = v.signs.map((s) => s.id);
     const schema = Schema.object({
       properties: {
@@ -80,7 +79,7 @@ function init() {
       },
     } as any);
 
-    return { hybrid, cloud, index: buildIndex(v.signs), signs: v.signs };
+    return { hybrid, cloud, index: buildIndex(v.signs), signs: v.signs, knobs };
   }));
 }
 
@@ -143,10 +142,10 @@ async function doWarm(): Promise<void> {
   }
 }
 
-export async function translate(text: string): Promise<TranslateResult> {
+export async function translate(text: string, opts: { noCache?: boolean } = {}): Promise<TranslateResult> {
   const t0 = performance.now();
   const done = (r: Omit<TranslateResult, "ms">): TranslateResult => ({ ...r, ms: Math.round(performance.now() - t0) });
-  const { hybrid, cloud, index, signs } = await init();
+  const { hybrid, cloud, index, signs, knobs } = await init();
   if (warming) await warming; // don't run two Nano calls at once
   const valid = new Set(signs.map((s) => s.id));
   const lx = lexiconTranslate(text, index);
@@ -158,13 +157,13 @@ export async function translate(text: string): Promise<TranslateResult> {
   };
 
   const key = fold(text);
-  const hit = readCache()[key];
+  const hit = opts.noCache ? undefined : readCache()[key];
   if (hit) return done({ ...hit, source: "cache", route: "seen before" });
 
   const lang = detectLang(text);
   const words = key.split(" ").length;
-  const online = navigator.onLine && hasCloudConfig;
-  const deviceFriendly = lang === "en" && words <= MAX_DEVICE_WORDS;
+  const online = navigator.onLine && hasCloudConfig && knobs.enableCloud;
+  const deviceFriendly = lang === "en" && words <= knobs.maxDeviceWords;
 
   try {
     if (deviceFriendly) {
