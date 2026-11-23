@@ -145,8 +145,13 @@ async function doWarm(): Promise<void> {
 export async function translate(text: string, opts: { noCache?: boolean } = {}): Promise<TranslateResult> {
   const t0 = performance.now();
   const done = (r: Omit<TranslateResult, "ms">): TranslateResult => ({ ...r, ms: Math.round(performance.now() - t0) });
+
+  // Cache first: instant, and never waits for the on-device model to load.
+  const key = fold(text);
+  const hit = opts.noCache ? undefined : readCache()[key];
+  if (hit) return done({ ...hit, source: "cache", route: "seen before" });
+
   const { hybrid, cloud, index, signs, knobs } = await init();
-  if (warming) await warming; // don't run two Nano calls at once
   const valid = new Set(signs.map((s) => s.id));
   const lx = lexiconTranslate(text, index);
   // Keep model order, drop invalid ids, and re-insert any dictionary match the model dropped.
@@ -156,9 +161,6 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
     return timeFirst(out);
   };
 
-  const key = fold(text);
-  const hit = opts.noCache ? undefined : readCache()[key];
-  if (hit) return done({ ...hit, source: "cache", route: "seen before" });
 
   const lang = detectLang(text);
   const words = key.split(" ").length;
@@ -167,6 +169,7 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
 
   try {
     if (deviceFriendly) {
+      if (warming) await warming; // only the on-device path waits for Nano to load
       const r = await callModel(hybrid, text, lx);
       const out = { glosses: clean(r.glosses), unknown: r.unknown };
       writeCache(key, out);
