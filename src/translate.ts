@@ -76,6 +76,12 @@ function init() {
   }));
 }
 
+// TİD grammar: time expressions open the sentence ("tomorrow mother sick hospital").
+const TIME = new Set(["dun", "yarin", "gecmis", "pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi", "pazar", "bayram", "tatil"]);
+export function timeFirst(g: string[]): string[] {
+  return [...g.filter((x) => TIME.has(x)), ...g.filter((x) => !TIME.has(x))];
+}
+
 export function detectLang(text: string): "tr" | "en" {
   if (/[çğıİöşü]/i.test(text)) return "tr";
   const w = fold(text).split(" ");
@@ -140,7 +146,7 @@ export async function translate(text: string): Promise<TranslateResult> {
   const clean = (g: string[]) => {
     const out = g.filter((x) => valid.has(x));
     lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
-    return out;
+    return timeFirst(out);
   };
 
   const key = fold(text);
@@ -170,5 +176,5 @@ export async function translate(text: string): Promise<TranslateResult> {
   }
   const route = !hasCloudConfig && navigator.onLine ? "no cloud config yet → local lexicon"
     : online ? "model error → local lexicon" : "offline → local lexicon";
-  return done({ glosses: lx.glosses, unknown: lx.unknown, source: "local_lexicon", route });
+  return done({ glosses: timeFirst(lx.glosses), unknown: lx.unknown, source: "local_lexicon", route });
 }
