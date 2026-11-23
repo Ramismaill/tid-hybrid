@@ -268,10 +268,12 @@ function trimStill(frames: Frame[], width: number): Frame[] {
       break;
     }
   if (first < 0 || last <= first) return frames;
-  return frames.slice(
+  const out = frames.slice(
     Math.max(0, first - HOLD),
     Math.min(frames.length, last + HOLD + 1),
   );
+  // Safety: a slow sign must never be cut down to a blip.
+  return out.length >= Math.max(15, frames.length * 0.5) ? out : frames;
 }
 
 /** Longer transition when the wrists have farther to travel. */
@@ -424,18 +426,28 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     if (run !== runId) return;
     figure.setOpts({ bodyWidth: refWidth });
 
-    const clips: (Clip | null)[] = raws.map((frames) => {
-      if (!frames) return null;
+    const debug: Record<string, unknown>[] = [];
+    const clips: (Clip | null)[] = raws.map((frames, i) => {
+      if (!frames) {
+        debug.push({ id: glosses[i], raw: "NOT FOUND" });
+        return null;
+      }
       fillHands(frames);
       anchorHands(frames);
       normalizeClip(frames, refWidth);
       scaleHands(frames, refWidth);
       fillFace(frames, refWidth);
-      return {
-        frames: trimStill(trimRest(frames), refWidth),
-        rest: frames[frames.length - 1],
-      };
+      const afterRest = trimRest(frames);
+      const afterStill = trimStill(afterRest, refWidth);
+      debug.push({
+        id: glosses[i],
+        raw: frames.length,
+        afterRest: afterRest.length,
+        afterStill: afterStill.length,
+      });
+      return { frames: afterStill, rest: frames[frames.length - 1] };
     });
+    console.table(debug);
 
     const steps: Step[] = [];
     let prev: Frame | null = shown;
