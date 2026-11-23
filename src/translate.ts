@@ -23,7 +23,7 @@ export interface TranslateResult {
   ms: number;
 }
 
-const CACHE_KEY = "tid-cache-v1";
+const CACHE_KEY = "tid-cache-v3"; // bump when translation logic changes, so stale results are dropped
 
 let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
 
@@ -51,6 +51,7 @@ function init() {
       "Rules: use ONLY gloss ids from the list. TİD drops articles, auxiliaries and most suffixes; " +
       "keep content words in a natural TİD order (time, subject, object, verb; question words last). " +
       "Map synonyms to the closest gloss (e.g. 'hi' → selam, 'mom' → anne). " +
+      "Drop forms of 'olmak' (oldu, olacak: happened/will be); only use 'olur' when the sentence means okay/agreed. " +
       "Put meaningful words that have no gloss into 'unknown'.\n\nGLOSSES:\n" + lexicon;
 
     const hybrid = getGenerativeModel(ai, {
@@ -89,11 +90,26 @@ export function timeFirst(g: string[]): string[] {
   return [...g.filter((x) => TIME.has(x)), ...g.filter((x) => !TIME.has(x))];
 }
 
+// Score-based language detection: English function words vs Turkish words/suffixes.
+const EN_WORDS = new Set(("the a an is are was were be am i you he she it we they my your his her our their me him us them " +
+  "to of in on at for with from and or but not no yes do does did have has had will would can could should " +
+  "what where when why how who which this that these those there here hello hi thanks thank please sorry " +
+  "need want go going come tired sick help call good bad").split(" "));
+const TR_WORDS = new Set(("ben sen o biz siz onlar ve ile bir bu su ne nasil nerede neden kim var yok evet hayir " +
+  "merhaba selam tesekkur ederim lutfen degil cok az daha cunku ama icin gibi kadar mi mu oldu olur " +
+  "lazim gerek simdi bugun yarin dun ara anne baba kardes cocuk ogretmen doktor okul ev hastane eczane").split(" "));
+const TR_SUFFIX = /(yor|yorum|iyor|uyor|dim|dum|dik|duk|tim|tum|dan|den|tan|ten|lar|ler|acak|ecek|mis|mus|nin|nun|si|su|im|um|am|em|i|u|a|e)$/;
+
 export function detectLang(text: string): "tr" | "en" {
   if (/[çğıİöşü]/i.test(text)) return "tr";
-  const w = fold(text).split(" ");
-  const TR = ["ben", "sen", "biz", "siz", "ve", "bir", "bu", "ne", "nasil", "nerede", "var", "yok", "evet", "hayir", "merhaba", "selam", "iyi"];
-  return w.filter((x) => TR.includes(x)).length >= Math.max(1, w.length / 3) ? "tr" : "en";
+  const w = fold(text).split(" ").filter(Boolean);
+  let en = 0, tr = 0;
+  for (const x of w) {
+    if (EN_WORDS.has(x)) en += 1;
+    if (TR_WORDS.has(x)) tr += 1;
+    else if (!EN_WORDS.has(x) && x.length > 3 && TR_SUFFIX.test(x)) tr += 0.5;
+  }
+  return tr > en ? "tr" : "en";
 }
 
 function readCache(): Record<string, { glosses: string[]; unknown: string[] }> {
@@ -155,8 +171,11 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
   const valid = new Set(signs.map((s) => s.id));
   const lx = lexiconTranslate(text, index);
   // Keep model order, drop invalid ids, and re-insert any dictionary match the model dropped.
+  const known = new Set(lx.pairs.map((p) => p.id));
   const clean = (g: string[]) => {
-    const out = g.filter((x) => valid.has(x));
+    // Extra glosses (not matched by the dictionary) are allowed only up to the number of unmatched words.
+    let extras = lx.unknown.length;
+    const out = g.filter((x) => valid.has(x) && (known.has(x) || extras-- > 0));
     lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
     return timeFirst(out);
   };

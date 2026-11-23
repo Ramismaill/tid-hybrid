@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         eval: resolve(__dirname, "eval.html"),
+        demo: resolve(__dirname, "demo.html"),
       },
     },
   },

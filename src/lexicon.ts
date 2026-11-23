@@ -34,7 +34,9 @@ const ALIASES: Record<string, string> = {
   yardimci: "yardim", destek: "yardim", imdat: "yardim", eat: "yemek", food: "yemek", ok: "tamam", okay: "tamam",
 };
 // Filler words that TİD drops.
-export const STOP = new Set(["a", "an", "the", "am", "is", "are", "was", "be", "to", "of", "and", "ve", "ederim", "bir", "mi", "mu", "mı", "do", "does"]);
+export const STOP = new Set(["a", "an", "the", "am", "is", "are", "was", "be", "to", "of", "and", "ve", "ederim", "bir", "mi", "mu", "mı", "do", "does",
+  // forms of "olmak" (to be/happen): grammatical, TİD drops them ("olur" = okay stays a sign)
+  "oldu", "olmus", "olacak", "oluyor", "olsun", "oldum", "olduk"]);
 
 export function buildIndex(signs: SignEntry[]): Map<string, string> {
   const idx = new Map<string, string>(Object.entries(ALIASES));
