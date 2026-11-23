@@ -6,7 +6,7 @@ Type a sentence in English or Turkish. TİD Hybrid turns it into a sequence of T
 
 Built for the Google **#BuildHybridAI 2026** hackathon with **Firebase AI Logic** hybrid inference.
 
-> Demo: _link coming (Firebase Hosting)_ · Video: _link coming (YouTube)_
+> Demo: https://tid-hybrid.web.app · Video: _link coming (YouTube)_
 
 ---
 
@@ -36,7 +36,7 @@ Every response shows a badge: 🟢 On-device · 🔵 Cloud · ⚪ Cached · 🟠
 **Dictionary hints.** Before calling a model, a fast Turkish/English dictionary matches what it can (with Turkish suffix stripping) and passes those matches to the model as hints. The model handles the rest: synonyms, words with no direct match, and TİD word order. A deterministic grammar rule then moves time expressions to the front, as TİD requires.
 
 **Other Firebase products**
-- **App Check** (reCAPTCHA v3, debug provider on localhost) protects the Gemini API.
+- **App Check** (reCAPTCHA Enterprise in production, debug provider on localhost) protects the Gemini API.
 - **Remote Config** controls routing without a redeploy: `max_device_words`, `cloud_model`, `enable_cloud`.
 - **Firebase Hosting** serves the app.
 

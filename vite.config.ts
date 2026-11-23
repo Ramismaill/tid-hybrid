@@ -1,15 +1,15 @@
 import { defineConfig } from "vite";
-import { resolve } from "node:path";
 
-// Two pages: the app (index.html) and the evaluation harness (eval.html).
+// Pages: the app (index.html), the evaluation harness (eval.html) and the end-to-end demo (demo.html).
 export default defineConfig({
   build: {
     target: "es2023",
+    chunkSizeWarningLimit: 700, // three.js (avatar) is ~500 kB; expected
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        eval: resolve(__dirname, "eval.html"),
-        demo: resolve(__dirname, "demo.html"),
+        main: "index.html",
+        eval: "eval.html",
+        demo: "demo.html",
       },
     },
   },
