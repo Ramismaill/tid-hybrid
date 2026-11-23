@@ -458,10 +458,8 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     figure.setOpts({ bodyWidth: refWidth });
     if (bodyW !== refWidth) { bodyW = refWidth; frame(); }
 
-    const debug: Record<string, unknown>[] = [];
     const clips: (Clip | null)[] = raws.map((frames, i) => {
       if (!frames) {
-        debug.push({ id: glosses[i], raw: "NOT FOUND" });
         return null;
       }
       fillHands(frames);
@@ -471,15 +469,8 @@ export function createPlayer(canvas: HTMLCanvasElement) {
       fillFace(frames, refWidth);
       const afterRest = trimRest(frames);
       const afterStill = trimStill(afterRest, refWidth);
-      debug.push({
-        id: glosses[i],
-        raw: frames.length,
-        afterRest: afterRest.length,
-        afterStill: afterStill.length,
-      });
       return { frames: afterStill, rest: frames[frames.length - 1] };
     });
-    console.table(debug);
 
     const steps: Step[] = [];
     let prev: Frame | null = shown;
