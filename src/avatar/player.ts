@@ -342,12 +342,15 @@ export function createPlayer(canvas: HTMLCanvasElement) {
   const figure = new SkeletonFigure();
   scene.add(figure.group);
 
+  let needsRender = true; // draw only when something changed (saves GPU for Gemini Nano)
+
   const resize = () => {
     const w = canvas.clientWidth || canvas.width;
     const h = canvas.clientHeight || canvas.height;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    needsRender = true;
   };
   new ResizeObserver(resize).observe(canvas);
   resize();
@@ -357,6 +360,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     speed = 1,
     lastTime = 0,
     lastSign = -1;
+  let runId = 0; // bumped by every play/stop; stale loads check it and give up
   let shown: Frame | null = null;
   let onSignCb: ((id: string, i: number) => void) | undefined;
   let done: (() => void) | null = null;
@@ -364,6 +368,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
   const show = (f: Frame) => {
     figure.update(f);
     shown = f;
+    needsRender = true;
   };
   const finish = () => {
     timeline = [];
@@ -391,74 +396,81 @@ export function createPlayer(canvas: HTMLCanvasElement) {
         }
       }
     }
-    renderer.render(scene, camera);
+    if (needsRender) {
+      renderer.render(scene, camera);
+      needsRender = false;
+    }
   };
   requestAnimationFrame(loop);
 
-  return {
-    async playSequence(
-      glosses: string[],
-      onSign?: (id: string, i: number) => void,
-    ) {
-      this.stop();
-      const raws = await Promise.all(glosses.map(loadRaw));
+  function stop() {
+    runId++; // also cancels any playSequence still loading
+    finish();
+  }
 
-      const refWidth = await globalShoulderWidth();
-      figure.setOpts({ bodyWidth: refWidth });
-      const clips: (Clip | null)[] = raws.map((frames) => {
-        if (!frames) return null;
-        fillHands(frames);
-        anchorHands(frames);
-        normalizeClip(frames, refWidth);
-        scaleHands(frames, refWidth);
-        fillFace(frames, refWidth);
-        return {
-          frames: trimStill(trimRest(frames), refWidth),
-          rest: frames[frames.length - 1],
-        };
-      });
+  function setSpeed(x: number) {
+    speed = x;
+  }
 
-      const steps: Step[] = [];
-      let prev: Frame | null = shown;
-      let rest: Frame | null = null;
-      clips.forEach((clip, i) => {
-        if (!clip || clip.frames.length === 0) return;
-        const first = clip.frames[0];
-        if (prev) {
-          const n =
-            steps.length === 0
-              ? INTRO_BLEND
-              : blendLength(prev, first, refWidth);
-          for (const f of blend(prev, first, n))
-            steps.push({ frame: f, sign: -1, id: "" });
-        }
-        for (const f of clip.frames)
-          steps.push({ frame: f, sign: i, id: glosses[i] });
-        prev = clip.frames[clip.frames.length - 1];
-        rest = clip.rest;
-      });
-      if (!steps.length) return;
+  async function playSequence(
+    glosses: string[],
+    onSign?: (id: string, i: number) => void,
+  ) {
+    stop();
+    const run = runId;
+    const refWidth = await globalShoulderWidth();
+    if (run !== runId) return; // a newer call (or stop) came in while loading
+    const raws = await Promise.all(glosses.map(loadRaw));
+    if (run !== runId) return;
+    figure.setOpts({ bodyWidth: refWidth });
 
-      // Ease back down into the last recording's natural resting pose.
-      if (prev && rest) {
-        for (const f of blend(prev, rest, OUTRO_BLEND))
+    const clips: (Clip | null)[] = raws.map((frames) => {
+      if (!frames) return null;
+      fillHands(frames);
+      anchorHands(frames);
+      normalizeClip(frames, refWidth);
+      scaleHands(frames, refWidth);
+      fillFace(frames, refWidth);
+      return {
+        frames: trimStill(trimRest(frames), refWidth),
+        rest: frames[frames.length - 1],
+      };
+    });
+
+    const steps: Step[] = [];
+    let prev: Frame | null = shown;
+    let rest: Frame | null = null;
+    clips.forEach((clip, i) => {
+      if (!clip || clip.frames.length === 0) return;
+      const first = clip.frames[0];
+      if (prev) {
+        const n =
+          steps.length === 0 ? INTRO_BLEND : blendLength(prev, first, refWidth);
+        for (const f of blend(prev, first, n))
           steps.push({ frame: f, sign: -1, id: "" });
-        steps.push({ frame: rest, sign: -1, id: "" });
       }
+      for (const f of clip.frames)
+        steps.push({ frame: f, sign: i, id: glosses[i] });
+      prev = clip.frames[clip.frames.length - 1];
+      rest = clip.rest;
+    });
+    if (!steps.length) return;
 
-      onSignCb = onSign;
-      lastSign = -1;
-      pos = 0;
-      timeline = steps;
-      return new Promise<void>((resolve) => {
-        done = resolve;
-      });
-    },
-    stop() {
-      finish();
-    },
-    setSpeed(x: number) {
-      speed = x;
-    },
-  };
+    // Ease back down into the last recording's natural resting pose.
+    if (prev && rest) {
+      for (const f of blend(prev, rest, OUTRO_BLEND))
+        steps.push({ frame: f, sign: -1, id: "" });
+      steps.push({ frame: rest, sign: -1, id: "" });
+    }
+
+    onSignCb = onSign;
+    lastSign = -1;
+    pos = 0;
+    timeline = steps;
+    return new Promise<void>((resolve) => {
+      done = resolve;
+    });
+  }
+
+  return { playSequence, stop, setSpeed };
 }
