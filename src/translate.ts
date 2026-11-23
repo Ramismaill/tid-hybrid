@@ -10,7 +10,7 @@
 // Every model call is constrained to the 226 gloss ids via a JSON schema,
 // so the model cannot invent signs the avatar can't play.
 import { getGenerativeModel, InferenceMode, Schema } from "firebase/ai";
-import { ai, hasCloudConfig } from "./firebase";
+import { ai, hasCloudConfig, loadKnobs, type Knobs } from "./firebase";
 import { loadVocab, type SignEntry } from "./vocab";
 import { buildIndex, fold, lexiconTranslate } from "./lexicon";
 
@@ -23,18 +23,25 @@ export interface TranslateResult {
   ms: number;
 }
 
-const CLOUD_MODEL = "gemini-3.5-flash-lite"; // Firebase hybrid default (Nov 2026)
-const MAX_DEVICE_WORDS = 12;
 const CACHE_KEY = "tid-cache-v1";
 
-let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[] }> | null = null;
+let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
 
 function init() {
-  return (ready ??= loadVocab().then((v) => {
+  return (ready ??= Promise.all([loadVocab(), loadKnobs()]).then(([v, knobs]) => {
+    const CLOUD_MODEL = knobs.cloudModel;
     const ids = v.signs.map((s) => s.id);
     const schema = Schema.object({
       properties: {
         glosses: Schema.array({ items: Schema.enumString({ enum: ids }) }),
+        unknown: Schema.array({ items: Schema.string() }),
+      },
+    });
+    // Cloud Gemini rejects a 226-value enum ("too much branching"), so the cloud gets plain strings.
+    // Safety is unchanged: the gloss list is in the system prompt and clean() drops any invalid id.
+    const cloudSchema = Schema.object({
+      properties: {
+        glosses: Schema.array({ items: Schema.string() }),
         unknown: Schema.array({ items: Schema.string() }),
       },
     });
@@ -51,7 +58,7 @@ function init() {
       inCloudParams: {
         model: CLOUD_MODEL,
         systemInstruction: system,
-        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+        generationConfig: { responseMimeType: "application/json", responseSchema: cloudSchema, temperature: 0 },
       },
       onDeviceParams: {
         createOptions: {
@@ -68,12 +75,18 @@ function init() {
       inCloudParams: {
         model: CLOUD_MODEL,
         systemInstruction: system,
-        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+        generationConfig: { responseMimeType: "application/json", responseSchema: cloudSchema, temperature: 0 },
       },
     } as any);
 
-    return { hybrid, cloud, index: buildIndex(v.signs), signs: v.signs };
+    return { hybrid, cloud, index: buildIndex(v.signs), signs: v.signs, knobs };
   }));
+}
+
+// TİD grammar: time expressions open the sentence ("tomorrow mother sick hospital").
+const TIME = new Set(["dun", "yarin", "gecmis", "pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi", "pazar", "bayram", "tatil"]);
+export function timeFirst(g: string[]): string[] {
+  return [...g.filter((x) => TIME.has(x)), ...g.filter((x) => !TIME.has(x))];
 }
 
 export function detectLang(text: string): "tr" | "en" {
@@ -129,10 +142,10 @@ async function doWarm(): Promise<void> {
   }
 }
 
-export async function translate(text: string): Promise<TranslateResult> {
+export async function translate(text: string, opts: { noCache?: boolean } = {}): Promise<TranslateResult> {
   const t0 = performance.now();
   const done = (r: Omit<TranslateResult, "ms">): TranslateResult => ({ ...r, ms: Math.round(performance.now() - t0) });
-  const { hybrid, cloud, index, signs } = await init();
+  const { hybrid, cloud, index, signs, knobs } = await init();
   if (warming) await warming; // don't run two Nano calls at once
   const valid = new Set(signs.map((s) => s.id));
   const lx = lexiconTranslate(text, index);
@@ -140,17 +153,17 @@ export async function translate(text: string): Promise<TranslateResult> {
   const clean = (g: string[]) => {
     const out = g.filter((x) => valid.has(x));
     lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
-    return out;
+    return timeFirst(out);
   };
 
   const key = fold(text);
-  const hit = readCache()[key];
+  const hit = opts.noCache ? undefined : readCache()[key];
   if (hit) return done({ ...hit, source: "cache", route: "seen before" });
 
   const lang = detectLang(text);
   const words = key.split(" ").length;
-  const online = navigator.onLine && hasCloudConfig;
-  const deviceFriendly = lang === "en" && words <= MAX_DEVICE_WORDS;
+  const online = navigator.onLine && hasCloudConfig && knobs.enableCloud;
+  const deviceFriendly = lang === "en" && words <= knobs.maxDeviceWords;
 
   try {
     if (deviceFriendly) {
@@ -170,5 +183,5 @@ export async function translate(text: string): Promise<TranslateResult> {
   }
   const route = !hasCloudConfig && navigator.onLine ? "no cloud config yet → local lexicon"
     : online ? "model error → local lexicon" : "offline → local lexicon";
-  return done({ glosses: lx.glosses, unknown: lx.unknown, source: "local_lexicon", route });
+  return done({ glosses: timeFirst(lx.glosses), unknown: lx.unknown, source: "local_lexicon", route });
 }

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>TİD Hybrid – Evaluation</title>
+  <style>body{font:14px system-ui;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}th{background:#eee}.ok{color:#080}.bad{color:#b00}</style></head>
+  <body>
+    <h1>TİD Hybrid – routing &amp; accuracy evaluation</h1>
+    <p>Runs fixed test sentences (no cache) and reports route, latency and gloss recall/precision against hand-written references.
+    Click anywhere first (Nano needs a user interaction), then press Run.</p>
+    <button id="run">Run evaluation</button> <button id="copy">Copy as Markdown</button>
+    <pre id="summary"></pre>
+    <table id="t"></table>
+    <script type="module" src="/src/eval.ts"></script>
+  </body>
+</html>
