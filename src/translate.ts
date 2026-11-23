@@ -1,0 +1,162 @@
+// Hybrid text → TİD gloss translation.
+//
+// Routing (the "hybrid" story):
+//   1. Cache hit (earlier cloud/device result)        → instant, works offline
+//   2. Short English  → Gemini Nano on-device (PREFER_ON_DEVICE, falls back to cloud)
+//   3. Turkish or long/complex input, online           → Gemini in the cloud
+//      (Nano's supported output languages exclude Turkish)
+//   4. Offline + Turkish/long, or all models failed    → local lexicon (no model)
+//
+// Every model call is constrained to the 226 gloss ids via a JSON schema,
+// so the model cannot invent signs the avatar can't play.
+import { getGenerativeModel, InferenceMode, Schema } from "firebase/ai";
+import { ai, hasCloudConfig } from "./firebase";
+import { loadVocab, type SignEntry } from "./vocab";
+import { buildIndex, fold, lexiconTranslate } from "./lexicon";
+
+export type Source = "on_device" | "in_cloud" | "cache" | "local_lexicon";
+export interface TranslateResult {
+  glosses: string[];
+  unknown: string[];
+  source: Source;
+  route: string;   // human-readable reason, shown in the UI / logs
+  ms: number;
+}
+
+const CLOUD_MODEL = "gemini-3.5-flash-lite"; // Firebase hybrid default (Nov 2026)
+const MAX_DEVICE_WORDS = 12;
+const CACHE_KEY = "tid-cache-v1";
+
+let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[] }> | null = null;
+
+function init() {
+  return (ready ??= loadVocab().then((v) => {
+    const ids = v.signs.map((s) => s.id);
+    const schema = Schema.object({
+      properties: {
+        glosses: Schema.array({ items: Schema.enumString({ enum: ids }) }),
+        unknown: Schema.array({ items: Schema.string() }),
+      },
+    });
+    const lexicon = v.signs.map((s) => `${s.id}: ${s.en}`).join("\n");
+    const system =
+      "You translate sentences into Turkish Sign Language (TİD) gloss sequences.\n" +
+      "Rules: use ONLY gloss ids from the list. TİD drops articles, auxiliaries and most suffixes; " +
+      "keep content words in a natural TİD order (time, subject, object, verb; question words last). " +
+      "Map synonyms to the closest gloss (e.g. 'hi' → selam, 'mom' → anne). " +
+      "Put meaningful words that have no gloss into 'unknown'.\n\nGLOSSES:\n" + lexicon;
+
+    const hybrid = getGenerativeModel(ai, {
+      mode: InferenceMode.PREFER_ON_DEVICE,
+      inCloudParams: {
+        model: CLOUD_MODEL,
+        systemInstruction: system,
+        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+      },
+      onDeviceParams: {
+        createOptions: {
+          expectedInputs: [{ type: "text", languages: ["en"] }],
+          expectedOutputs: [{ type: "text", languages: ["en"] }],
+          initialPrompts: [{ role: "system", content: [{ type: "text", value: system }] }],
+        },
+        promptOptions: { responseConstraint: schema },
+      },
+    } as any);
+
+    const cloud = getGenerativeModel(ai, {
+      mode: InferenceMode.ONLY_IN_CLOUD,
+      inCloudParams: {
+        model: CLOUD_MODEL,
+        systemInstruction: system,
+        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+      },
+    } as any);
+
+    return { hybrid, cloud, index: buildIndex(v.signs), signs: v.signs };
+  }));
+}
+
+export function detectLang(text: string): "tr" | "en" {
+  if (/[çğıİöşü]/i.test(text)) return "tr";
+  const w = fold(text).split(" ");
+  const TR = ["ben", "sen", "biz", "siz", "ve", "bir", "bu", "ne", "nasil", "nerede", "var", "yok", "evet", "hayir", "merhaba", "selam", "iyi"];
+  return w.filter((x) => TR.includes(x)).length >= Math.max(1, w.length / 3) ? "tr" : "en";
+}
+
+function readCache(): Record<string, { glosses: string[]; unknown: string[] }> {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch { return {}; }
+}
+function writeCache(key: string, val: { glosses: string[]; unknown: string[] }) {
+  try { const c = readCache(); c[key] = val; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch {}
+}
+
+type Hint = { pairs: { word: string; id: string }[]; unknown: string[] };
+
+async function callModel(model: any, text: string, hint: Hint) {
+  const prompt =
+    `Sentence: ${text}\n` +
+    `Dictionary matches (trust these): ${hint.pairs.map((p) => `${p.word}→${p.id}`).join(", ") || "none"}\n` +
+    `Unmatched words (map to the closest gloss if the meaning fits, else put in unknown): ${hint.unknown.join(", ") || "none"}\n` +
+    `Return the final gloss sequence in TİD order.`;
+  const res = await model.generateContent(prompt);
+  const parsed = JSON.parse(res.response.text());
+  const src = String(res.response.inferenceSource ?? "").toLowerCase();
+  return {
+    glosses: (parsed.glosses ?? []) as string[],
+    unknown: (parsed.unknown ?? []) as string[],
+    source: (src.includes("device") ? "on_device" : "in_cloud") as Source,
+  };
+}
+
+/** Call once after the first user interaction to load Nano before the first real translation. */
+let warming: Promise<void> | null = null;
+export function warmUp(): Promise<void> {
+  return (warming ??= doWarm());
+}
+async function doWarm(): Promise<void> {
+  try { const { hybrid } = await init(); await hybrid.generateContent("Sentence: hello\nDictionary matches (trust these): hello→selam\nUnmatched words: none"); } catch {}
+}
+
+export async function translate(text: string): Promise<TranslateResult> {
+  const t0 = performance.now();
+  const done = (r: Omit<TranslateResult, "ms">): TranslateResult => ({ ...r, ms: Math.round(performance.now() - t0) });
+  const { hybrid, cloud, index, signs } = await init();
+  if (warming) await warming; // don't run two Nano calls at once
+  const valid = new Set(signs.map((s) => s.id));
+  const lx = lexiconTranslate(text, index);
+  // Keep model order, drop invalid ids, and re-insert any dictionary match the model dropped.
+  const clean = (g: string[]) => {
+    const out = g.filter((x) => valid.has(x));
+    lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
+    return out;
+  };
+
+  const key = fold(text);
+  const hit = readCache()[key];
+  if (hit) return done({ ...hit, source: "cache", route: "seen before" });
+
+  const lang = detectLang(text);
+  const words = key.split(" ").length;
+  const online = navigator.onLine && hasCloudConfig;
+  const deviceFriendly = lang === "en" && words <= MAX_DEVICE_WORDS;
+
+  try {
+    if (deviceFriendly) {
+      const r = await callModel(hybrid, text, lx);
+      const out = { glosses: clean(r.glosses), unknown: r.unknown };
+      writeCache(key, out);
+      return done({ ...out, source: r.source, route: r.source === "on_device" ? "short English → Nano" : "Nano unavailable → cloud" });
+    }
+    if (online) {
+      const r = await callModel(cloud, text, lx);
+      const out = { glosses: clean(r.glosses), unknown: r.unknown };
+      writeCache(key, out);
+      return done({ ...out, source: "in_cloud", route: lang === "tr" ? "Turkish → cloud" : "long sentence → cloud" });
+    }
+  } catch (e) {
+    console.warn("[translate] model path failed, using lexicon", e);
+  }
+  const route = !hasCloudConfig && navigator.onLine ? "no cloud config yet → local lexicon"
+    : online ? "model error → local lexicon" : "offline → local lexicon";
+  return done({ glosses: lx.glosses, unknown: lx.unknown, source: "local_lexicon", route });
+}

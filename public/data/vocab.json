@@ -1,0 +1,1366 @@
+{
+ "frames": 64,
+ "dims": 225,
+ "fps": 30,
+ "dtype": "float16",
+ "layout": "pose33 | leftHand21 | rightHand21, xyz, shoulder-centered",
+ "source": "AUTSL test split, per-class medoid",
+ "signs": [
+  {
+   "id": "abla",
+   "index": 0,
+   "tr": "abla",
+   "en": "older sister"
+  },
+  {
+   "id": "acele",
+   "index": 1,
+   "tr": "acele",
+   "en": "hurry"
+  },
+  {
+   "id": "acikmak",
+   "index": 2,
+   "tr": "acıkmak",
+   "en": "be hungry"
+  },
+  {
+   "id": "afiyet_olsun",
+   "index": 3,
+   "tr": "afiyet olsun",
+   "en": "enjoy your meal"
+  },
+  {
+   "id": "agabey",
+   "index": 4,
+   "tr": "ağabey",
+   "en": "older brother"
+  },
+  {
+   "id": "agac",
+   "index": 5,
+   "tr": "ağaç",
+   "en": "tree"
+  },
+  {
+   "id": "agir",
+   "index": 6,
+   "tr": "ağır",
+   "en": "heavy"
+  },
+  {
+   "id": "aglamak",
+   "index": 7,
+   "tr": "ağlamak",
+   "en": "cry"
+  },
+  {
+   "id": "aile",
+   "index": 8,
+   "tr": "aile",
+   "en": "family"
+  },
+  {
+   "id": "akilli",
+   "index": 9,
+   "tr": "akıllı",
+   "en": "smart"
+  },
+  {
+   "id": "akilsiz",
+   "index": 10,
+   "tr": "akılsız",
+   "en": "foolish"
+  },
+  {
+   "id": "akraba",
+   "index": 11,
+   "tr": "akraba",
+   "en": "relative"
+  },
+  {
+   "id": "alisveris",
+   "index": 12,
+   "tr": "alışveriş",
+   "en": "shopping"
+  },
+  {
+   "id": "anahtar",
+   "index": 13,
+   "tr": "anahtar",
+   "en": "key"
+  },
+  {
+   "id": "anne",
+   "index": 14,
+   "tr": "anne",
+   "en": "mother"
+  },
+  {
+   "id": "arkadas",
+   "index": 15,
+   "tr": "arkadaş",
+   "en": "friend"
+  },
+  {
+   "id": "ataturk",
+   "index": 16,
+   "tr": "Atatürk",
+   "en": "Ataturk"
+  },
+  {
+   "id": "ayakkabi",
+   "index": 17,
+   "tr": "ayakkabı",
+   "en": "shoe"
+  },
+  {
+   "id": "ayna",
+   "index": 18,
+   "tr": "ayna",
+   "en": "mirror"
+  },
+  {
+   "id": "ayni",
+   "index": 19,
+   "tr": "aynı",
+   "en": "same"
+  },
+  {
+   "id": "baba",
+   "index": 20,
+   "tr": "baba",
+   "en": "father"
+  },
+  {
+   "id": "bahce",
+   "index": 21,
+   "tr": "bahçe",
+   "en": "garden"
+  },
+  {
+   "id": "bakmak",
+   "index": 22,
+   "tr": "bakmak",
+   "en": "look"
+  },
+  {
+   "id": "bal",
+   "index": 23,
+   "tr": "bal",
+   "en": "honey"
+  },
+  {
+   "id": "bardak",
+   "index": 24,
+   "tr": "bardak",
+   "en": "glass"
+  },
+  {
+   "id": "bayrak",
+   "index": 25,
+   "tr": "bayrak",
+   "en": "flag"
+  },
+  {
+   "id": "bayram",
+   "index": 26,
+   "tr": "bayram",
+   "en": "holiday"
+  },
+  {
+   "id": "bebek",
+   "index": 27,
+   "tr": "bebek",
+   "en": "baby"
+  },
+  {
+   "id": "bekar",
+   "index": 28,
+   "tr": "bekar",
+   "en": "single"
+  },
+  {
+   "id": "beklemek",
+   "index": 29,
+   "tr": "beklemek",
+   "en": "wait"
+  },
+  {
+   "id": "ben",
+   "index": 30,
+   "tr": "ben",
+   "en": "I"
+  },
+  {
+   "id": "benzin",
+   "index": 31,
+   "tr": "benzin",
+   "en": "gasoline"
+  },
+  {
+   "id": "beraber",
+   "index": 32,
+   "tr": "beraber",
+   "en": "together"
+  },
+  {
+   "id": "bilgi_vermek",
+   "index": 33,
+   "tr": "bilgi vermek",
+   "en": "inform"
+  },
+  {
+   "id": "biz",
+   "index": 34,
+   "tr": "biz",
+   "en": "we"
+  },
+  {
+   "id": "calismak",
+   "index": 35,
+   "tr": "çalışmak",
+   "en": "work"
+  },
+  {
+   "id": "carsamba",
+   "index": 36,
+   "tr": "çarşamba",
+   "en": "Wednesday"
+  },
+  {
+   "id": "catal",
+   "index": 37,
+   "tr": "çatal",
+   "en": "fork"
+  },
+  {
+   "id": "cay",
+   "index": 38,
+   "tr": "çay",
+   "en": "tea"
+  },
+  {
+   "id": "caydanlik",
+   "index": 39,
+   "tr": "çaydanlık",
+   "en": "teapot"
+  },
+  {
+   "id": "cekic",
+   "index": 40,
+   "tr": "çekiç",
+   "en": "hammer"
+  },
+  {
+   "id": "cirkin",
+   "index": 41,
+   "tr": "çirkin",
+   "en": "ugly"
+  },
+  {
+   "id": "cocuk",
+   "index": 42,
+   "tr": "çocuk",
+   "en": "child"
+  },
+  {
+   "id": "corba",
+   "index": 43,
+   "tr": "çorba",
+   "en": "soup"
+  },
+  {
+   "id": "cuma",
+   "index": 44,
+   "tr": "cuma",
+   "en": "Friday"
+  },
+  {
+   "id": "cumartesi",
+   "index": 45,
+   "tr": "cumartesi",
+   "en": "Saturday"
+  },
+  {
+   "id": "cuzdan",
+   "index": 46,
+   "tr": "cüzdan",
+   "en": "wallet"
+  },
+  {
+   "id": "dakika",
+   "index": 47,
+   "tr": "dakika",
+   "en": "minute"
+  },
+  {
+   "id": "dede",
+   "index": 48,
+   "tr": "dede",
+   "en": "grandfather"
+  },
+  {
+   "id": "degistirmek",
+   "index": 49,
+   "tr": "değiştirmek",
+   "en": "change"
+  },
+  {
+   "id": "devirmek",
+   "index": 50,
+   "tr": "devirmek",
+   "en": "knock over"
+  },
+  {
+   "id": "devlet",
+   "index": 51,
+   "tr": "devlet",
+   "en": "state"
+  },
+  {
+   "id": "doktor",
+   "index": 52,
+   "tr": "doktor",
+   "en": "doctor"
+  },
+  {
+   "id": "dolu",
+   "index": 53,
+   "tr": "dolu",
+   "en": "full"
+  },
+  {
+   "id": "dugun",
+   "index": 54,
+   "tr": "düğün",
+   "en": "wedding"
+  },
+  {
+   "id": "dun",
+   "index": 55,
+   "tr": "dün",
+   "en": "yesterday"
+  },
+  {
+   "id": "dusman",
+   "index": 56,
+   "tr": "düşman",
+   "en": "enemy"
+  },
+  {
+   "id": "duvar",
+   "index": 57,
+   "tr": "duvar",
+   "en": "wall"
+  },
+  {
+   "id": "eczane",
+   "index": 58,
+   "tr": "eczane",
+   "en": "pharmacy"
+  },
+  {
+   "id": "eldiven",
+   "index": 59,
+   "tr": "eldiven",
+   "en": "glove"
+  },
+  {
+   "id": "emek",
+   "index": 60,
+   "tr": "emek",
+   "en": "effort"
+  },
+  {
+   "id": "emekli",
+   "index": 61,
+   "tr": "emekli",
+   "en": "retired"
+  },
+  {
+   "id": "erkek",
+   "index": 62,
+   "tr": "erkek",
+   "en": "man"
+  },
+  {
+   "id": "et",
+   "index": 63,
+   "tr": "et",
+   "en": "meat"
+  },
+  {
+   "id": "ev",
+   "index": 64,
+   "tr": "ev",
+   "en": "house"
+  },
+  {
+   "id": "evet",
+   "index": 65,
+   "tr": "evet",
+   "en": "yes"
+  },
+  {
+   "id": "evli",
+   "index": 66,
+   "tr": "evli",
+   "en": "married"
+  },
+  {
+   "id": "ezberlemek",
+   "index": 67,
+   "tr": "ezberlemek",
+   "en": "memorize"
+  },
+  {
+   "id": "fil",
+   "index": 68,
+   "tr": "fil",
+   "en": "elephant"
+  },
+  {
+   "id": "fotograf",
+   "index": 69,
+   "tr": "fotoğraf",
+   "en": "photo"
+  },
+  {
+   "id": "futbol",
+   "index": 70,
+   "tr": "futbol",
+   "en": "football"
+  },
+  {
+   "id": "gecmis",
+   "index": 71,
+   "tr": "geçmiş",
+   "en": "past"
+  },
+  {
+   "id": "gecmis_olsun",
+   "index": 72,
+   "tr": "geçmiş olsun",
+   "en": "get well soon"
+  },
+  {
+   "id": "getirmek",
+   "index": 73,
+   "tr": "getirmek",
+   "en": "bring"
+  },
+  {
+   "id": "gol",
+   "index": 74,
+   "tr": "gol",
+   "en": "goal"
+  },
+  {
+   "id": "gomlek",
+   "index": 75,
+   "tr": "gömlek",
+   "en": "shirt"
+  },
+  {
+   "id": "gormek",
+   "index": 76,
+   "tr": "görmek",
+   "en": "see"
+  },
+  {
+   "id": "gostermek",
+   "index": 77,
+   "tr": "göstermek",
+   "en": "show"
+  },
+  {
+   "id": "gulmek",
+   "index": 78,
+   "tr": "gülmek",
+   "en": "laugh"
+  },
+  {
+   "id": "hafif",
+   "index": 79,
+   "tr": "hafif",
+   "en": "lightweight"
+  },
+  {
+   "id": "hakli",
+   "index": 80,
+   "tr": "haklı",
+   "en": "be right"
+  },
+  {
+   "id": "hali",
+   "index": 81,
+   "tr": "halı",
+   "en": "carpet"
+  },
+  {
+   "id": "hasta",
+   "index": 82,
+   "tr": "hasta",
+   "en": "sick"
+  },
+  {
+   "id": "hastane",
+   "index": 83,
+   "tr": "hastane",
+   "en": "hospital"
+  },
+  {
+   "id": "hata",
+   "index": 84,
+   "tr": "hata",
+   "en": "mistake"
+  },
+  {
+   "id": "havlu",
+   "index": 85,
+   "tr": "havlu",
+   "en": "towel"
+  },
+  {
+   "id": "hayir",
+   "index": 86,
+   "tr": "hayır",
+   "en": "no"
+  },
+  {
+   "id": "hayirli_olsun",
+   "index": 87,
+   "tr": "hayırlı olsun",
+   "en": "congratulations"
+  },
+  {
+   "id": "hayvan",
+   "index": 88,
+   "tr": "hayvan",
+   "en": "animal"
+  },
+  {
+   "id": "hediye",
+   "index": 89,
+   "tr": "hediye",
+   "en": "gift"
+  },
+  {
+   "id": "helal",
+   "index": 90,
+   "tr": "helal",
+   "en": "well done"
+  },
+  {
+   "id": "hep",
+   "index": 91,
+   "tr": "hep",
+   "en": "always"
+  },
+  {
+   "id": "hic",
+   "index": 92,
+   "tr": "hiç",
+   "en": "never"
+  },
+  {
+   "id": "hoscakal",
+   "index": 93,
+   "tr": "hoşça kal",
+   "en": "goodbye"
+  },
+  {
+   "id": "icmek",
+   "index": 94,
+   "tr": "içmek",
+   "en": "drink"
+  },
+  {
+   "id": "igne",
+   "index": 95,
+   "tr": "iğne",
+   "en": "needle"
+  },
+  {
+   "id": "ilac",
+   "index": 96,
+   "tr": "ilaç",
+   "en": "medicine"
+  },
+  {
+   "id": "ilgilenmemek",
+   "index": 97,
+   "tr": "ilgilenmemek",
+   "en": "not care"
+  },
+  {
+   "id": "isik",
+   "index": 98,
+   "tr": "ışık",
+   "en": "light"
+  },
+  {
+   "id": "itmek",
+   "index": 99,
+   "tr": "itmek",
+   "en": "push"
+  },
+  {
+   "id": "iyi",
+   "index": 100,
+   "tr": "iyi",
+   "en": "good"
+  },
+  {
+   "id": "kacmak",
+   "index": 101,
+   "tr": "kaçmak",
+   "en": "run away"
+  },
+  {
+   "id": "kahvalti",
+   "index": 102,
+   "tr": "kahvaltı",
+   "en": "breakfast"
+  },
+  {
+   "id": "kalem",
+   "index": 103,
+   "tr": "kalem",
+   "en": "pen"
+  },
+  {
+   "id": "kalorifer",
+   "index": 104,
+   "tr": "kalorifer",
+   "en": "radiator"
+  },
+  {
+   "id": "kapi",
+   "index": 105,
+   "tr": "kapı",
+   "en": "door"
+  },
+  {
+   "id": "kardes",
+   "index": 106,
+   "tr": "kardeş",
+   "en": "sibling"
+  },
+  {
+   "id": "kavsak",
+   "index": 107,
+   "tr": "kavşak",
+   "en": "intersection"
+  },
+  {
+   "id": "kaza",
+   "index": 108,
+   "tr": "kaza",
+   "en": "accident"
+  },
+  {
+   "id": "kemer",
+   "index": 109,
+   "tr": "kemer",
+   "en": "belt"
+  },
+  {
+   "id": "keske",
+   "index": 110,
+   "tr": "keşke",
+   "en": "I wish"
+  },
+  {
+   "id": "kim",
+   "index": 111,
+   "tr": "kim",
+   "en": "who"
+  },
+  {
+   "id": "kimlik",
+   "index": 112,
+   "tr": "kimlik",
+   "en": "ID card"
+  },
+  {
+   "id": "kira",
+   "index": 113,
+   "tr": "kira",
+   "en": "rent"
+  },
+  {
+   "id": "kitap",
+   "index": 114,
+   "tr": "kitap",
+   "en": "book"
+  },
+  {
+   "id": "kiyma",
+   "index": 115,
+   "tr": "kıyma",
+   "en": "minced meat"
+  },
+  {
+   "id": "kiz",
+   "index": 116,
+   "tr": "kız",
+   "en": "girl"
+  },
+  {
+   "id": "koku",
+   "index": 117,
+   "tr": "koku",
+   "en": "smell"
+  },
+  {
+   "id": "kolonya",
+   "index": 118,
+   "tr": "kolonya",
+   "en": "cologne"
+  },
+  {
+   "id": "komur",
+   "index": 119,
+   "tr": "kömür",
+   "en": "coal"
+  },
+  {
+   "id": "kopek",
+   "index": 120,
+   "tr": "köpek",
+   "en": "dog"
+  },
+  {
+   "id": "kopru",
+   "index": 121,
+   "tr": "köprü",
+   "en": "bridge"
+  },
+  {
+   "id": "kotu",
+   "index": 122,
+   "tr": "kötü",
+   "en": "bad"
+  },
+  {
+   "id": "kucak",
+   "index": 123,
+   "tr": "kucak",
+   "en": "hug"
+  },
+  {
+   "id": "leke",
+   "index": 124,
+   "tr": "leke",
+   "en": "stain"
+  },
+  {
+   "id": "maas",
+   "index": 125,
+   "tr": "maaş",
+   "en": "salary"
+  },
+  {
+   "id": "makas",
+   "index": 126,
+   "tr": "makas",
+   "en": "scissors"
+  },
+  {
+   "id": "masa",
+   "index": 127,
+   "tr": "masa",
+   "en": "table"
+  },
+  {
+   "id": "masallah",
+   "index": 128,
+   "tr": "maşallah",
+   "en": "mashallah"
+  },
+  {
+   "id": "melek",
+   "index": 129,
+   "tr": "melek",
+   "en": "angel"
+  },
+  {
+   "id": "memnun_olmak",
+   "index": 130,
+   "tr": "memnun olmak",
+   "en": "be pleased"
+  },
+  {
+   "id": "mendil",
+   "index": 131,
+   "tr": "mendil",
+   "en": "handkerchief"
+  },
+  {
+   "id": "merdiven",
+   "index": 132,
+   "tr": "merdiven",
+   "en": "stairs"
+  },
+  {
+   "id": "misafir",
+   "index": 133,
+   "tr": "misafir",
+   "en": "guest"
+  },
+  {
+   "id": "mudur",
+   "index": 134,
+   "tr": "müdür",
+   "en": "manager"
+  },
+  {
+   "id": "musluk",
+   "index": 135,
+   "tr": "musluk",
+   "en": "tap"
+  },
+  {
+   "id": "nasil",
+   "index": 136,
+   "tr": "nasıl",
+   "en": "how"
+  },
+  {
+   "id": "neden",
+   "index": 137,
+   "tr": "neden",
+   "en": "why"
+  },
+  {
+   "id": "nerede",
+   "index": 138,
+   "tr": "nerede",
+   "en": "where"
+  },
+  {
+   "id": "nine",
+   "index": 139,
+   "tr": "nine",
+   "en": "grandmother"
+  },
+  {
+   "id": "ocak",
+   "index": 140,
+   "tr": "ocak",
+   "en": "stove / January"
+  },
+  {
+   "id": "oda",
+   "index": 141,
+   "tr": "oda",
+   "en": "room"
+  },
+  {
+   "id": "odun",
+   "index": 142,
+   "tr": "odun",
+   "en": "firewood"
+  },
+  {
+   "id": "ogretmen",
+   "index": 143,
+   "tr": "öğretmen",
+   "en": "teacher"
+  },
+  {
+   "id": "okul",
+   "index": 144,
+   "tr": "okul",
+   "en": "school"
+  },
+  {
+   "id": "olimpiyat",
+   "index": 145,
+   "tr": "olimpiyat",
+   "en": "olympics"
+  },
+  {
+   "id": "olmaz",
+   "index": 146,
+   "tr": "olmaz",
+   "en": "not allowed"
+  },
+  {
+   "id": "olur",
+   "index": 147,
+   "tr": "olur",
+   "en": "all right"
+  },
+  {
+   "id": "onlar",
+   "index": 148,
+   "tr": "onlar",
+   "en": "they"
+  },
+  {
+   "id": "orman",
+   "index": 149,
+   "tr": "orman",
+   "en": "forest"
+  },
+  {
+   "id": "oruc",
+   "index": 150,
+   "tr": "oruç",
+   "en": "fasting"
+  },
+  {
+   "id": "ozur_dilemek",
+   "index": 151,
+   "tr": "özür dilemek",
+   "en": "apologize"
+  },
+  {
+   "id": "pamuk",
+   "index": 152,
+   "tr": "pamuk",
+   "en": "cotton"
+  },
+  {
+   "id": "pantolon",
+   "index": 153,
+   "tr": "pantolon",
+   "en": "trousers"
+  },
+  {
+   "id": "para",
+   "index": 154,
+   "tr": "para",
+   "en": "money"
+  },
+  {
+   "id": "pastirma",
+   "index": 155,
+   "tr": "pastırma",
+   "en": "pastrami"
+  },
+  {
+   "id": "patates",
+   "index": 156,
+   "tr": "patates",
+   "en": "potato"
+  },
+  {
+   "id": "pazar",
+   "index": 157,
+   "tr": "pazar",
+   "en": "Sunday / market"
+  },
+  {
+   "id": "pazartesi",
+   "index": 158,
+   "tr": "pazartesi",
+   "en": "Monday"
+  },
+  {
+   "id": "pencere",
+   "index": 159,
+   "tr": "pencere",
+   "en": "window"
+  },
+  {
+   "id": "persembe",
+   "index": 160,
+   "tr": "perşembe",
+   "en": "Thursday"
+  },
+  {
+   "id": "piknik",
+   "index": 161,
+   "tr": "piknik",
+   "en": "picnic"
+  },
+  {
+   "id": "polis",
+   "index": 162,
+   "tr": "polis",
+   "en": "police"
+  },
+  {
+   "id": "psikoloji",
+   "index": 163,
+   "tr": "psikoloji",
+   "en": "psychology"
+  },
+  {
+   "id": "rica_etmek",
+   "index": 164,
+   "tr": "rica etmek",
+   "en": "request"
+  },
+  {
+   "id": "saat",
+   "index": 165,
+   "tr": "saat",
+   "en": "clock"
+  },
+  {
+   "id": "sabun",
+   "index": 166,
+   "tr": "sabun",
+   "en": "soap"
+  },
+  {
+   "id": "salca",
+   "index": 167,
+   "tr": "salça",
+   "en": "tomato paste"
+  },
+  {
+   "id": "sali",
+   "index": 168,
+   "tr": "salı",
+   "en": "Tuesday"
+  },
+  {
+   "id": "sampiyon",
+   "index": 169,
+   "tr": "şampiyon",
+   "en": "champion"
+  },
+  {
+   "id": "sapka",
+   "index": 170,
+   "tr": "şapka",
+   "en": "hat"
+  },
+  {
+   "id": "savas",
+   "index": 171,
+   "tr": "savaş",
+   "en": "war"
+  },
+  {
+   "id": "seker",
+   "index": 172,
+   "tr": "şeker",
+   "en": "sugar"
+  },
+  {
+   "id": "selam",
+   "index": 173,
+   "tr": "selam",
+   "en": "hello"
+  },
+  {
+   "id": "semsiye",
+   "index": 174,
+   "tr": "şemsiye",
+   "en": "umbrella"
+  },
+  {
+   "id": "sen",
+   "index": 175,
+   "tr": "sen",
+   "en": "you"
+  },
+  {
+   "id": "senet",
+   "index": 176,
+   "tr": "senet",
+   "en": "promissory note"
+  },
+  {
+   "id": "serbest",
+   "index": 177,
+   "tr": "serbest",
+   "en": "free"
+  },
+  {
+   "id": "ses",
+   "index": 178,
+   "tr": "ses",
+   "en": "sound"
+  },
+  {
+   "id": "sevmek",
+   "index": 179,
+   "tr": "sevmek",
+   "en": "love"
+  },
+  {
+   "id": "seytan",
+   "index": 180,
+   "tr": "şeytan",
+   "en": "devil"
+  },
+  {
+   "id": "sinir",
+   "index": 181,
+   "tr": "sınır",
+   "en": "border"
+  },
+  {
+   "id": "siz",
+   "index": 182,
+   "tr": "siz",
+   "en": "you (plural)"
+  },
+  {
+   "id": "soylemek",
+   "index": 183,
+   "tr": "söylemek",
+   "en": "say"
+  },
+  {
+   "id": "soz",
+   "index": 184,
+   "tr": "söz",
+   "en": "promise"
+  },
+  {
+   "id": "sut",
+   "index": 185,
+   "tr": "süt",
+   "en": "milk"
+  },
+  {
+   "id": "tamam",
+   "index": 186,
+   "tr": "tamam",
+   "en": "okay"
+  },
+  {
+   "id": "tarak",
+   "index": 187,
+   "tr": "tarak",
+   "en": "comb"
+  },
+  {
+   "id": "tarih",
+   "index": 188,
+   "tr": "tarih",
+   "en": "history / date"
+  },
+  {
+   "id": "tatil",
+   "index": 189,
+   "tr": "tatil",
+   "en": "vacation"
+  },
+  {
+   "id": "tatli",
+   "index": 190,
+   "tr": "tatlı",
+   "en": "dessert"
+  },
+  {
+   "id": "tavan",
+   "index": 191,
+   "tr": "tavan",
+   "en": "ceiling"
+  },
+  {
+   "id": "tehlike",
+   "index": 192,
+   "tr": "tehlike",
+   "en": "danger"
+  },
+  {
+   "id": "telefon",
+   "index": 193,
+   "tr": "telefon",
+   "en": "phone"
+  },
+  {
+   "id": "terazi",
+   "index": 194,
+   "tr": "terazi",
+   "en": "scale"
+  },
+  {
+   "id": "terzi",
+   "index": 195,
+   "tr": "terzi",
+   "en": "tailor"
+  },
+  {
+   "id": "tesekkur",
+   "index": 196,
+   "tr": "teşekkür",
+   "en": "thank you"
+  },
+  {
+   "id": "tornavida",
+   "index": 197,
+   "tr": "tornavida",
+   "en": "screwdriver"
+  },
+  {
+   "id": "turkiye",
+   "index": 198,
+   "tr": "Türkiye",
+   "en": "Turkey"
+  },
+  {
+   "id": "turuncu",
+   "index": 199,
+   "tr": "turuncu",
+   "en": "orange"
+  },
+  {
+   "id": "tuvalet",
+   "index": 200,
+   "tr": "tuvalet",
+   "en": "toilet"
+  },
+  {
+   "id": "un",
+   "index": 201,
+   "tr": "un",
+   "en": "flour"
+  },
+  {
+   "id": "uzak",
+   "index": 202,
+   "tr": "uzak",
+   "en": "far"
+  },
+  {
+   "id": "uzgun",
+   "index": 203,
+   "tr": "üzgün",
+   "en": "sad"
+  },
+  {
+   "id": "var",
+   "index": 204,
+   "tr": "var",
+   "en": "there is"
+  },
+  {
+   "id": "vergi",
+   "index": 205,
+   "tr": "vergi",
+   "en": "tax"
+  },
+  {
+   "id": "yakin",
+   "index": 206,
+   "tr": "yakın",
+   "en": "near"
+  },
+  {
+   "id": "yalniz",
+   "index": 207,
+   "tr": "yalnız",
+   "en": "alone"
+  },
+  {
+   "id": "yanlis",
+   "index": 208,
+   "tr": "yanlış",
+   "en": "wrong"
+  },
+  {
+   "id": "yapmak",
+   "index": 209,
+   "tr": "yapmak",
+   "en": "do"
+  },
+  {
+   "id": "yarabandi",
+   "index": 210,
+   "tr": "yara bandı",
+   "en": "band-aid"
+  },
+  {
+   "id": "yardim",
+   "index": 211,
+   "tr": "yardım",
+   "en": "help"
+  },
+  {
+   "id": "yarin",
+   "index": 212,
+   "tr": "yarın",
+   "en": "tomorrow"
+  },
+  {
+   "id": "yasak",
+   "index": 213,
+   "tr": "yasak",
+   "en": "forbidden"
+  },
+  {
+   "id": "yastik",
+   "index": 214,
+   "tr": "yastık",
+   "en": "pillow"
+  },
+  {
+   "id": "yatak",
+   "index": 215,
+   "tr": "yatak",
+   "en": "bed"
+  },
+  {
+   "id": "yavas",
+   "index": 216,
+   "tr": "yavaş",
+   "en": "slow"
+  },
+  {
+   "id": "yemek",
+   "index": 217,
+   "tr": "yemek",
+   "en": "food / eat"
+  },
+  {
+   "id": "yemek_pisirmek",
+   "index": 218,
+   "tr": "yemek pişirmek",
+   "en": "cook"
+  },
+  {
+   "id": "yildiz",
+   "index": 219,
+   "tr": "yıldız",
+   "en": "star"
+  },
+  {
+   "id": "yok",
+   "index": 220,
+   "tr": "yok",
+   "en": "there is not"
+  },
+  {
+   "id": "yol",
+   "index": 221,
+   "tr": "yol",
+   "en": "road"
+  },
+  {
+   "id": "yorgun",
+   "index": 222,
+   "tr": "yorgun",
+   "en": "tired"
+  },
+  {
+   "id": "yumurta",
+   "index": 223,
+   "tr": "yumurta",
+   "en": "egg"
+  },
+  {
+   "id": "zaman",
+   "index": 224,
+   "tr": "zaman",
+   "en": "time"
+  },
+  {
+   "id": "zor",
+   "index": 225,
+   "tr": "zor",
+   "en": "difficult"
+  }
+ ]
+}
