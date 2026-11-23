@@ -153,21 +153,28 @@ function normalizeClip(frames: Frame[], refWidth: number | null): number {
   return target;
 }
 
-/** Same hand size in every clip (keeps per-frame foreshortening). */
+/** Same hand size in every clip. Measured in 3D so a hand tilted toward the
+ *  camera is not mistaken for a small hand; the correction is also capped. */
 function scaleHands(frames: Frame[], width: number): void {
   for (const base of [LEFT, RIGHT]) {
     const lens = frames.map((f) =>
-      Math.hypot(f[base + 27] - f[base], f[base + 28] - f[base + 1]),
+      Math.hypot(
+        f[base + 27] - f[base],
+        f[base + 28] - f[base + 1],
+        f[base + 29] - f[base + 2],
+      ),
     );
     const m = median(lens);
     if (!m) continue;
-    const k = (HAND_LEN * width) / m;
+    const k = Math.min(1.25, Math.max(0.75, (HAND_LEN * width) / m));
     for (const f of frames) {
       const wx = f[base],
-        wy = f[base + 1];
+        wy = f[base + 1],
+        wz = f[base + 2];
       for (let i = 1; i < 21; i++) {
         f[base + i * 3] = wx + (f[base + i * 3] - wx) * k;
         f[base + i * 3 + 1] = wy + (f[base + i * 3 + 1] - wy) * k;
+        f[base + i * 3 + 2] = wz + (f[base + i * 3 + 2] - wz) * k;
       }
     }
   }

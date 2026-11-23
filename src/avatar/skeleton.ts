@@ -48,26 +48,38 @@ const SIZE = {
   foreArm: 0.09,
   neck: 0.13,
   shoulderPad: 0.12,
+  shoulderRound: 0.13,
+  hipHalf: 0.39,
+  hipDrop: 1.35,
   headX: 0.27,
   headY: 0.33,
   headEdge: 0.025,
   headLift: 0.06,
+  headRise: 0.6, // resting head height above the shoulder line
+  headFollow: 0.35, // how much the head follows the real recording (0 = fixed, 1 = raw)
   eye: 0.035,
-  mouth: 0.018,
+  brow: 0.012,
+  browWidth: 0.045,
+  browLift: 0.075,
+  mouth: 0.016,
+  smile: 0.025,
   finger: 0.028,
+  fingerEdge: 0.012,
   tip: 0.04,
 };
 
 const COL = {
-  body: 0x6d8cf0,
-  torso: 0x3b4f9a,
-  head: 0xc7d2fe,
-  headEdge: 0x6d8cf0,
-  face: 0x1a1a2e,
-  left: 0xff6b6b,
-  leftHi: 0xffa3a3,
-  right: 0x3ddc84,
-  rightHi: 0x8ff0b8,
+  body: 0x7c8cf8,
+  torso: 0x3d4a9e,
+  head: 0xf3ead8,
+  headEdge: 0x7c8cf8,
+  face: 0x2b2d42,
+  left: 0xffb4a2,
+  leftHi: 0xffd6c9,
+  leftEdge: 0x9c4f3f,
+  right: 0x9ad9e8,
+  rightHi: 0xcdeff6,
+  rightEdge: 0x2f6f7f,
 };
 
 // Draw order (higher = on top). Everything is "transparent" so this order is respected.
@@ -79,8 +91,9 @@ const ORDER = {
   face: 5,
   arm: 6,
   palm: 7,
-  finger: 8,
-  tip: 9,
+  fingerEdge: 8,
+  finger: 9,
+  tip: 10,
 };
 
 const material = (color: number, opacity = 1) =>
@@ -96,6 +109,18 @@ const material = (color: number, opacity = 1) =>
 const RECT = new THREE.PlaneGeometry(1, 1);
 const DISC = new THREE.CircleGeometry(1, 24);
 
+function disc(
+  group: THREE.Group,
+  mat: THREE.Material,
+  order: number,
+): THREE.Mesh {
+  const m = new THREE.Mesh(DISC, mat);
+  m.renderOrder = order;
+  m.frustumCulled = false;
+  group.add(m);
+  return m;
+}
+
 /** A flat capsule: a rectangle with round caps at both ends. */
 class Capsule {
   private rect: THREE.Mesh;
@@ -103,13 +128,11 @@ class Capsule {
   private capB: THREE.Mesh;
   constructor(group: THREE.Group, mat: THREE.Material, order: number) {
     this.rect = new THREE.Mesh(RECT, mat);
-    this.capA = new THREE.Mesh(DISC, mat);
-    this.capB = new THREE.Mesh(DISC, mat);
-    for (const m of [this.rect, this.capA, this.capB]) {
-      m.renderOrder = order;
-      m.frustumCulled = false;
-      group.add(m);
-    }
+    this.rect.renderOrder = order;
+    this.rect.frustumCulled = false;
+    group.add(this.rect);
+    this.capA = disc(group, mat, order);
+    this.capB = disc(group, mat, order);
   }
   set(a: THREE.Vector2, b: THREE.Vector2, r: number) {
     const dx = b.x - a.x,
@@ -157,29 +180,33 @@ class Poly {
 
 class Hand {
   private palm: Poly;
+  private edges: Capsule[] = [];
   private bones: Capsule[] = [];
   private tips: THREE.Mesh[] = [];
-  constructor(group: THREE.Group, color: number, highlight: number) {
-    this.palm = new Poly(group, material(color, 0.45), ORDER.palm, PALM.length);
+  constructor(
+    group: THREE.Group,
+    color: number,
+    highlight: number,
+    edge: number,
+  ) {
+    this.palm = new Poly(group, material(color, 0.6), ORDER.palm, PALM.length);
     const base = material(color),
-      hi = material(highlight);
+      hi = material(highlight),
+      dark = material(edge);
     HAND_BONES.forEach(([, j]) => {
+      this.edges.push(new Capsule(group, dark, ORDER.fingerEdge));
       // thumb (1–4) and index finger (5–8) get the lighter tone
       this.bones.push(new Capsule(group, j <= 8 ? hi : base, ORDER.finger));
     });
-    for (const t of FINGER_TIPS) {
-      const m = new THREE.Mesh(DISC, t <= 8 ? hi : base);
-      m.renderOrder = ORDER.tip;
-      m.frustumCulled = false;
-      group.add(m);
-      this.tips.push(m);
-    }
+    for (const t of FINGER_TIPS)
+      this.tips.push(disc(group, t <= 8 ? hi : base, ORDER.tip));
   }
   update(p: THREE.Vector2[], W: number) {
     this.palm.set(PALM.map((i) => p[i]));
-    HAND_BONES.forEach(([i, j], k) =>
-      this.bones[k].set(p[i], p[j], SIZE.finger * W),
-    );
+    HAND_BONES.forEach(([i, j], k) => {
+      this.edges[k].set(p[i], p[j], (SIZE.finger + SIZE.fingerEdge) * W);
+      this.bones[k].set(p[i], p[j], SIZE.finger * W);
+    });
     FINGER_TIPS.forEach((t, k) => {
       this.tips[k].position.set(p[t].x, p[t].y, 0);
       this.tips[k].scale.setScalar(SIZE.tip * W);
@@ -200,11 +227,13 @@ export class SkeletonFigure {
   private rh = Array.from({ length: 21 }, () => new THREE.Vector2());
 
   private torso: Poly;
+  private shoulders: THREE.Mesh[];
   private neck: Capsule;
   private headEdge: THREE.Mesh;
   private head: THREE.Mesh;
   private eyes: THREE.Mesh[];
-  private mouth: Capsule;
+  private brows: Capsule[];
+  private mouth: Capsule[];
   private arms: Capsule[];
   private leftHand: Hand;
   private rightHand: Hand;
@@ -213,26 +242,26 @@ export class SkeletonFigure {
     this.opts = { ...opts };
     const g = this.group;
     const body = material(COL.body),
-      face = material(COL.face);
+      face = material(COL.face),
+      torso = material(COL.torso);
 
-    this.torso = new Poly(g, material(COL.torso, 0.55), ORDER.torso, 4);
+    this.torso = new Poly(g, torso, ORDER.torso, 4);
+    this.shoulders = [disc(g, torso, ORDER.torso), disc(g, torso, ORDER.torso)];
     this.neck = new Capsule(g, body, ORDER.neck);
-
-    this.headEdge = new THREE.Mesh(DISC, material(COL.headEdge));
-    this.head = new THREE.Mesh(DISC, material(COL.head));
-    this.headEdge.renderOrder = ORDER.headEdge;
-    this.head.renderOrder = ORDER.head;
-    this.eyes = [new THREE.Mesh(DISC, face), new THREE.Mesh(DISC, face)];
-    for (const e of this.eyes) e.renderOrder = ORDER.face;
-    for (const m of [this.headEdge, this.head, ...this.eyes]) {
-      m.frustumCulled = false;
-      g.add(m);
-    }
-    this.mouth = new Capsule(g, face, ORDER.face);
-
+    this.headEdge = disc(g, material(COL.headEdge), ORDER.headEdge);
+    this.head = disc(g, material(COL.head), ORDER.head);
+    this.eyes = [disc(g, face, ORDER.face), disc(g, face, ORDER.face)];
+    this.brows = [
+      new Capsule(g, face, ORDER.face),
+      new Capsule(g, face, ORDER.face),
+    ];
+    this.mouth = [
+      new Capsule(g, face, ORDER.face),
+      new Capsule(g, face, ORDER.face),
+    ];
     this.arms = [0, 1, 2, 3].map(() => new Capsule(g, body, ORDER.arm));
-    this.leftHand = new Hand(g, COL.left, COL.leftHi);
-    this.rightHand = new Hand(g, COL.right, COL.rightHi);
+    this.leftHand = new Hand(g, COL.left, COL.leftHi, COL.leftEdge);
+    this.rightHand = new Hand(g, COL.right, COL.rightHi, COL.rightEdge);
     this.group.visible = false; // until the first update()
   }
 
@@ -279,41 +308,58 @@ export class SkeletonFigure {
 
     const P = this.pose;
     const W = P[11].distanceTo(P[12]) || 0.5;
+    const mid = new THREE.Vector2()
+      .addVectors(P[11], P[12])
+      .multiplyScalar(0.5);
+    const V = (x: number, y: number) => new THREE.Vector2(x, y);
 
-    // Torso: shoulders pushed outward a bit so the arms grow out of the body.
+    // Torso: always upright, hips straight under the shoulders; rounded shoulder tops.
+    const side = Math.sign(P[11].x - mid.x) || 1; // which side pose 11 is on
     const out = new THREE.Vector2()
       .subVectors(P[11], P[12])
       .normalize()
       .multiplyScalar(SIZE.shoulderPad * W);
+    const hipY = mid.y - SIZE.hipDrop * W;
     this.torso.set([
       P[11].clone().add(out),
       P[12].clone().sub(out),
-      P[24],
-      P[23],
+      V(mid.x - side * SIZE.hipHalf * W, hipY),
+      V(mid.x + side * SIZE.hipHalf * W, hipY),
     ]);
+    [11, 12].forEach((i, k) => {
+      this.shoulders[k].position.set(P[i].x, P[i].y, 0);
+      this.shoulders[k].scale.setScalar(SIZE.shoulderRound * W);
+    });
 
-    // Head: fixed-size oval just above the nose, so it never grows or shrinks.
-    const hx = P[0].x,
-      hy = P[0].y + SIZE.headLift * W;
-    this.headEdge.position.set(hx, hy, 0);
+    // Head: mostly anchored above the shoulders (stable neck), partly following the recording.
+    const actual = V(P[0].x, P[0].y + SIZE.headLift * W);
+    const anchor = V(mid.x, mid.y + SIZE.headRise * W);
+    const head = anchor.clone().lerp(actual, SIZE.headFollow);
+    const shift = head.clone().sub(actual); // move the face with the head
+    this.headEdge.position.set(head.x, head.y, 0);
     this.headEdge.scale.set(
       (SIZE.headX + SIZE.headEdge) * W,
       (SIZE.headY + SIZE.headEdge) * W,
       1,
     );
-    this.head.position.set(hx, hy, 0);
+    this.head.position.set(head.x, head.y, 0);
     this.head.scale.set(SIZE.headX * W, SIZE.headY * W, 1);
-    const shoulderMid = new THREE.Vector2()
-      .addVectors(P[11], P[12])
-      .multiplyScalar(0.5);
-    this.neck.set(shoulderMid, new THREE.Vector2(hx, hy), SIZE.neck * W);
+    this.neck.set(mid, head, SIZE.neck * W);
 
-    // Face: eyes (pose 2, 5) and mouth (pose 9 → 10).
+    // Face: eyes (pose 2, 5), brows above them, a soft smile between the mouth corners (pose 9, 10).
     [2, 5].forEach((i, k) => {
-      this.eyes[k].position.set(P[i].x, P[i].y, 0);
+      const e = P[i].clone().add(shift);
+      this.eyes[k].position.set(e.x, e.y, 0);
       this.eyes[k].scale.setScalar(SIZE.eye * W);
+      const by = e.y + SIZE.browLift * W,
+        bw = SIZE.browWidth * W;
+      this.brows[k].set(V(e.x - bw, by), V(e.x + bw, by), SIZE.brow * W);
     });
-    this.mouth.set(P[9], P[10], SIZE.mouth * W);
+    const m1 = P[9].clone().add(shift),
+      m2 = P[10].clone().add(shift);
+    const mm = V((m1.x + m2.x) / 2, (m1.y + m2.y) / 2 - SIZE.smile * W);
+    this.mouth[0].set(m1, mm, SIZE.mouth * W);
+    this.mouth[1].set(mm, m2, SIZE.mouth * W);
 
     // Arms: thicker upper arm, slimmer forearm.
     this.arms[0].set(P[11], P[13], SIZE.upperArm * W);
