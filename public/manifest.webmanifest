@@ -1,0 +1,11 @@
+{
+  "name": "TİD Hybrid: Turkish Sign Language translator",
+  "short_name": "TİD Hybrid",
+  "description": "Text to Turkish Sign Language, on-device, in the cloud and offline.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
