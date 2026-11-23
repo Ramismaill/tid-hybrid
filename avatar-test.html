@@ -21,6 +21,7 @@
         player.setSpeed(+e.target.value);
       document.getElementById("go").onclick = async () => {
         const ids = document.getElementById("q").value.trim().split(/\s+/);
+        document.getElementById("now").textContent = "...";
         await player.playSequence(
           ids,
           (id, i) =>
