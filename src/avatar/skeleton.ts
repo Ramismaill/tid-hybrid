@@ -244,6 +244,7 @@ export class SkeletonFigure {
   private cy = 0;
   private Ws = 0; // smoothed shoulder width
   private leftInFront = false;
+  private eyeR = 0;
   private lastLeft: number[] | null = null;
   private lastRight: number[] | null = null;
 
@@ -399,6 +400,7 @@ export class SkeletonFigure {
         ey = head.y + SIZE.faceEyeY * W;
       this.eyes[k].position.set(ex, ey, 0);
       this.eyes[k].scale.setScalar(SIZE.eye * W);
+      this.eyeR = SIZE.eye * W;
       const by = ey + SIZE.browLift * W,
         bw = SIZE.browWidth * W;
       this.brows[k].set(V(ex - bw, by), V(ex + bw, by), SIZE.brow * W);
@@ -429,6 +431,16 @@ export class SkeletonFigure {
     this.leftHand.setFront(this.leftInFront);
     this.rightHand.setFront(!this.leftInFront);
     this.group.visible = true;
+  }
+
+  /** Idle life: breath (−1…1) gently lifts the upper body; blink closes the eyes. */
+  setIdle(breath: number, blink: boolean) {
+    const W = (this.opts.bodyWidth ?? 0.3) * this.opts.scale;
+    const pivot = this.opts.yOffset - SIZE.hipDrop * W;   // hips stay in place
+    const s = 1 + 0.008 * breath;
+    this.group.scale.y = s;
+    this.group.position.y = pivot * (1 - s);
+    for (const e of this.eyes) e.scale.set(this.eyeR, blink ? this.eyeR * 0.12 : this.eyeR, 1);
   }
 
   setVisible(b: boolean) {

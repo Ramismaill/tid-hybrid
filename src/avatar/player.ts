@@ -17,6 +17,7 @@ interface Clip {
 
 const FPS = 30;
 const MAX_DT = 0.05; // never advance more than 1/20 s per screen frame
+const IDLE_FPS = 15; // idle animation runs at a low frame rate to free the GPU
 const LEFT = 99,
   RIGHT = 162; // hand blocks in the 225-float frame
 const ACTIVE_LEVEL = 0.5; // wrist above 50% of shoulder→hip = active
@@ -395,9 +396,12 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     d?.();
   };
 
+  let idleAcc = 0, nextBlink = 0, blinkUntil = 0;
+
   const loop = (t: number) => {
     requestAnimationFrame(loop);
-    const dt = lastTime ? Math.min((t - lastTime) / 1000, MAX_DT) : 0;
+    const rawDt = lastTime ? (t - lastTime) / 1000 : 0;
+    const dt = Math.min(rawDt, MAX_DT);
     lastTime = t;
     if (timeline.length) {
       pos += dt * FPS * speed;
@@ -412,6 +416,17 @@ export function createPlayer(canvas: HTMLCanvasElement) {
           lastSign = step.sign;
           onSignCb?.(step.id, step.sign);
         }
+      }
+    } else if (shown) {
+      // Idle: slow breathing and a blink every 3–5 s, drawn at only 15 fps.
+      idleAcc += rawDt;
+      if (idleAcc >= 1 / IDLE_FPS) {
+        idleAcc = 0;
+        const now = t / 1000;
+        if (!nextBlink) nextBlink = now + 3 + Math.random() * 2;
+        if (now >= nextBlink) { blinkUntil = now + 0.15; nextBlink = now + 3 + Math.random() * 2; }
+        figure.setIdle(Math.sin((now * 2 * Math.PI) / 4), now < blinkUntil);
+        needsRender = true;
       }
     }
     if (needsRender) {
@@ -492,6 +507,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
       steps.push({ frame: rest, sign: -1, id: "" });
     }
 
+    figure.setIdle(0, false); // no breathing offset while signing
     onSignCb = onSign;
     lastSign = -1;
     pos = 0;
