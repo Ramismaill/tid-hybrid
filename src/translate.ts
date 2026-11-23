@@ -23,7 +23,7 @@ export interface TranslateResult {
   ms: number;
 }
 
-const CACHE_KEY = "tid-cache-v3"; // bump when translation logic changes, so stale results are dropped
+const CACHE_KEY = "tid-cache-v4"; // bump when translation logic changes, so stale results are dropped
 
 let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
 
@@ -195,7 +195,11 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
       return done({ ...out, source: r.source, route: r.source === "on_device" ? "short English → Nano" : "Nano unavailable → cloud" });
     }
     if (online) {
-      const r = await callModel(cloud, text, lx);
+      // Don't let a slow or failing cloud call keep the user waiting: after 7 s use the dictionary.
+      const r = await Promise.race([
+        callModel(cloud, text, lx),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("cloud timeout (7 s)")), 7000)),
+      ]);
       const out = { glosses: clean(r.glosses), unknown: r.unknown };
       writeCache(key, out);
       return done({ ...out, source: "in_cloud", route: lang === "tr" ? "Turkish → cloud" : "long sentence → cloud" });
