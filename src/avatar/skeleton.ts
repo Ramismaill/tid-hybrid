@@ -35,6 +35,7 @@ export interface SkeletonOpts {
   scale: number;
   yOffset: number;
   flipX: number;
+  bodyWidth?: number;
 }
 export const DEFAULT_SKELETON_OPTS: SkeletonOpts = {
   scale: 1.6,
@@ -71,6 +72,8 @@ const SIZE = {
   faceMouthY: 0.14,
   faceMouthHalf: 0.07,
   widthSmooth: 0.08, // how fast the figure's size follows the recording (0–1)
+  relaxFrom: 0.7, // hand starts relaxing when the wrist is this far down (0 = shoulders, 1 = hips)
+  relaxAmount: 0.5, // how much the fingers fold toward the palm when fully relaxed
 };
 
 const COL = {
@@ -318,11 +321,27 @@ export class SkeletonFigure {
     const P = this.pose;
     const rawW = P[11].distanceTo(P[12]) || 0.5;
     this.Ws = this.Ws ? this.Ws + (rawW - this.Ws) * SIZE.widthSmooth : rawW;
-    const W = this.Ws;
+    // Fixed body size when the player gives one; otherwise follow the recording smoothly.
+    const W = this.opts.bodyWidth
+      ? this.opts.bodyWidth * this.opts.scale
+      : this.Ws;
     const mid = new THREE.Vector2()
       .addVectors(P[11], P[12])
       .multiplyScalar(0.5);
     const V = (x: number, y: number) => new THREE.Vector2(x, y);
+
+    // A hand hanging low is shown relaxed: fingers folded toward the palm (no rakes or loops).
+    for (const h of [this.lh, this.rh]) {
+      const depth = (mid.y - h[0].y) / (SIZE.hipDrop * W);
+      const t = Math.min(1, Math.max(0, (depth - SIZE.relaxFrom) / 0.2));
+      if (!t) continue;
+      const c = new THREE.Vector2();
+      for (const i of [0, 5, 9, 13, 17]) c.add(h[i]);
+      c.multiplyScalar(1 / 5);
+      const k = 1 - SIZE.relaxAmount * t;
+      for (let i = 1; i < 21; i++)
+        h[i].set(c.x + (h[i].x - c.x) * k, c.y + (h[i].y - c.y) * k);
+    }
 
     // Torso: always upright, hips straight under the shoulders; rounded shoulder tops.
     const side = Math.sign(P[11].x - mid.x) || 1; // which side pose 11 is on

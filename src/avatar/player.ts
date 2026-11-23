@@ -2,7 +2,7 @@
 // normalizes body size/tilt per clip, and blends signs with eased transitions.
 import * as THREE from "three";
 import { SkeletonFigure } from "./skeleton";
-import { getSign } from "../vocab";
+import { getSign, loadVocab, loadSignData } from "../vocab";
 
 type Frame = number[];
 interface Step {
@@ -21,6 +21,9 @@ const LEFT = 99,
   RIGHT = 162; // hand blocks in the 225-float frame
 const ACTIVE_LEVEL = 0.5; // wrist above 50% of shoulder→hip = active
 const PAD = 1; // frames kept around the active part
+const RUN = 3; // a part counts as active only after 3 active frames in a row
+const STILL = 0.012; // wrist movement per frame (in shoulder-widths) below which a frame is "still"
+const HOLD = 4; // still frames kept at each end, so a sign's final hold stays visible
 const MIN_BLEND = 8,
   MAX_BLEND = 13; // transition length range (frames)
 const INTRO_BLEND = 8; // current pose → first sign
@@ -219,14 +222,55 @@ function isActive(f: Frame): boolean {
   return f[46] < limit || f[49] < limit;
 }
 
+/** Cut resting frames (hands low) at both ends; single noisy frames are ignored. */
 function trimRest(frames: Frame[]): Frame[] {
-  const first = frames.findIndex(isActive);
+  const act = frames.map(isActive);
+  const runAt = (i: number) => {
+    for (let k = 0; k < RUN; k++) if (!act[i + k]) return false;
+    return true;
+  };
+  let first = -1;
+  for (let i = 0; i + RUN <= frames.length; i++)
+    if (runAt(i)) {
+      first = i;
+      break;
+    }
   if (first < 0) return frames;
-  let last = frames.length - 1;
-  while (last > first && !isActive(frames[last])) last--;
+  let last = first;
+  for (let i = frames.length - RUN; i >= first; i--)
+    if (runAt(i)) {
+      last = i + RUN - 1;
+      break;
+    }
   return frames.slice(
     Math.max(0, first - PAD),
     Math.min(frames.length, last + PAD + 1),
+  );
+}
+
+/** Cut frames at both ends where the hands are raised but not moving. */
+function trimStill(frames: Frame[], width: number): Frame[] {
+  if (frames.length < 8) return frames;
+  const speed = frames.map((f, i) => {
+    if (i === 0) return 0;
+    const p = frames[i - 1];
+    return (
+      (Math.hypot(f[45] - p[45], f[46] - p[46]) +
+        Math.hypot(f[48] - p[48], f[49] - p[49])) /
+      width
+    );
+  });
+  const first = speed.findIndex((s) => s > STILL);
+  let last = -1;
+  for (let i = speed.length - 1; i >= 0; i--)
+    if (speed[i] > STILL) {
+      last = i;
+      break;
+    }
+  if (first < 0 || last <= first) return frames;
+  return frames.slice(
+    Math.max(0, first - HOLD),
+    Math.min(frames.length, last + HOLD + 1),
   );
 }
 
@@ -248,6 +292,25 @@ function blend(a: Frame, b: Frame, n: number): Frame[] {
     out.push(a.map((v, i) => v + (b[i] - v) * t));
   }
   return out;
+}
+
+/** One shoulder width for the whole vocabulary, so every sentence is drawn at the same size. */
+let globalWidthP: Promise<number> | null = null;
+function globalShoulderWidth(): Promise<number> {
+  return (globalWidthP ??= (async () => {
+    const [v, data] = await Promise.all([loadVocab(), loadSignData()]);
+    const n = data.length / v.dims,
+      ws: number[] = [];
+    for (let i = 0; i < n; i += 4) {
+      const o = i * v.dims;
+      const w = Math.hypot(
+        data[o + 36] - data[o + 33],
+        data[o + 37] - data[o + 34],
+      );
+      if (w > 0) ws.push(w);
+    }
+    return median(ws);
+  })());
 }
 
 async function loadRaw(id: string): Promise<Frame[] | null> {
@@ -340,15 +403,19 @@ export function createPlayer(canvas: HTMLCanvasElement) {
       this.stop();
       const raws = await Promise.all(glosses.map(loadRaw));
 
-      let refWidth: number | null = null;
+      const refWidth = await globalShoulderWidth();
+      figure.setOpts({ bodyWidth: refWidth });
       const clips: (Clip | null)[] = raws.map((frames) => {
         if (!frames) return null;
         fillHands(frames);
         anchorHands(frames);
-        refWidth = normalizeClip(frames, refWidth);
+        normalizeClip(frames, refWidth);
         scaleHands(frames, refWidth);
         fillFace(frames, refWidth);
-        return { frames: trimRest(frames), rest: frames[frames.length - 1] };
+        return {
+          frames: trimStill(trimRest(frames), refWidth),
+          rest: frames[frames.length - 1],
+        };
       });
 
       const steps: Step[] = [];
@@ -361,7 +428,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
           const n =
             steps.length === 0
               ? INTRO_BLEND
-              : blendLength(prev, first, refWidth!);
+              : blendLength(prev, first, refWidth);
           for (const f of blend(prev, first, n))
             steps.push({ frame: f, sign: -1, id: "" });
         }
