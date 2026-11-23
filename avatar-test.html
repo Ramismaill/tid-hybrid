@@ -5,7 +5,7 @@
   >
     <div style="padding: 8px">
       <input id="q" value="anne baba cay icmek" size="40" />
-      <button id="go">Play</button>
+      <button id="go">Play ids</button>
       <select id="sp">
         <option>0.75</option>
         <option selected>1</option>
@@ -13,23 +13,47 @@
       </select>
       <span id="now"></span>
     </div>
-    <canvas id="c" style="width: 100vw; height: 85vh; display: block"></canvas>
+    <div style="padding: 0 8px 8px">
+      <input id="t" value="I am tired, I need medicine" size="40" />
+      <button id="tr">Translate &amp; Play</button>
+      <span id="info" style="font-family: monospace; font-size: 12px"></span>
+    </div>
+    <canvas id="c" style="width: 100vw; height: 80vh; display: block"></canvas>
     <script type="module">
       import { createPlayer } from "/src/avatar/player.ts";
       import { loadVocab } from "/src/vocab.ts";
+      import { translate } from "/src/translate.ts";
+
       const vocab = await loadVocab();
       const tr = Object.fromEntries(vocab.signs.map((s) => [s.id, s.tr]));
       const now = document.getElementById("now");
+      const info = document.getElementById("info");
       const player = createPlayer(document.getElementById("c"));
+      const label = (id, i) => (now.textContent = `${i + 1}. ${tr[id] ?? id}`);
+
       document.getElementById("sp").onchange = (e) =>
         player.setSpeed(+e.target.value);
+
+      // Play vocab ids directly
       document.getElementById("go").onclick = async () => {
         const ids = document.getElementById("q").value.trim().split(/\s+/);
         now.textContent = "...";
-        await player.playSequence(
-          ids,
-          (id, i) => (now.textContent = `${i + 1}. ${tr[id] ?? id}`),
-        );
+        await player.playSequence(ids, label);
+        now.textContent += "  ✓";
+      };
+
+      // Full pipeline: text → translate (Nano / cloud / cache / dictionary) → avatar.
+      // The avatar is NOT stopped while translating, so this also tests
+      // whether running the model makes the animation stutter.
+      document.getElementById("tr").onclick = async () => {
+        info.textContent = "translating...";
+        const t0 = performance.now();
+        const r = await translate(document.getElementById("t").value);
+        const ms = Math.round(performance.now() - t0);
+        const { glosses, ...rest } = r;
+        info.textContent = `${ms} ms · ${glosses.join(" · ")} · ${JSON.stringify(rest)}`;
+        now.textContent = "...";
+        await player.playSequence(glosses, label);
         now.textContent += "  ✓";
       };
     </script>
