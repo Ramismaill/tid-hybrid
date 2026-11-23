@@ -11,8 +11,10 @@ const BADGE: Record<string, string> = {
   local_lexicon: "🟠 Offline dictionary",
 };
 
-let warmed = false;
-input.addEventListener("focus", () => { if (!warmed) { warmed = true; warmUp(); } });
+// initializeDeviceModel needs a real user activation (click or key), not just focus.
+const startWarm = () => { warmUp(); window.removeEventListener("pointerdown", startWarm); window.removeEventListener("keydown", startWarm); };
+window.addEventListener("pointerdown", startWarm);
+window.addEventListener("keydown", startWarm);
 
 $("#go").addEventListener("click", async () => {
   out.textContent = "…";

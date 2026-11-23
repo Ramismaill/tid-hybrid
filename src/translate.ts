@@ -113,8 +113,20 @@ let warming: Promise<void> | null = null;
 export function warmUp(): Promise<void> {
   return (warming ??= doWarm());
 }
+// Must be triggered by a user interaction (click/keypress). Per Firebase docs, in PREFER_ON_DEVICE
+// mode a request sent before the device model is ready silently falls back to the cloud.
+export let deviceProgress = 0;
 async function doWarm(): Promise<void> {
-  try { const { hybrid } = await init(); await hybrid.generateContent("Sentence: hello\nDictionary matches (trust these): hello→selam\nUnmatched words: none"); } catch {}
+  try {
+    const { hybrid } = await init();
+    if (typeof hybrid.initializeDeviceModel === "function") {
+      await hybrid.initializeDeviceModel((p: number) => { deviceProgress = p; });
+    }
+    // First prompt loads Nano into memory so the user's first real request is fast.
+    await hybrid.generateContent("Sentence: hello\nDictionary matches (trust these): hello→selam\nUnmatched words: none");
+  } catch (e) {
+    console.warn("[warmUp]", e);
+  }
 }
 
 export async function translate(text: string): Promise<TranslateResult> {
