@@ -17,7 +17,8 @@ export function fold(s: string): string {
 // Common Turkish suffixes, longest first (prototype-level stemming).
 const SUFFIXES = [
   "iyorum", "iyorsun", "iyoruz", "uyorum", "uyor", "iyor", "yor",
-  "acagim", "ecegim", "acak", "ecek",
+  "acagim", "ecegim", "acak", "ecek", "mislar", "misler", "mis", "mus",
+  "siniz", "sunuz", "sin", "sun", "imle", "umla", "mle", "mla", "yle", "yla", "le", "la",
   "lari", "leri", "lar", "ler",
   "dan", "den", "tan", "ten", "da", "de", "ta", "te",
   "yi", "yu", "ya", "ye", "im", "um", "in", "un",
@@ -34,7 +35,26 @@ const ALIASES: Record<string, string> = {
   yardimci: "yardim", destek: "yardim", imdat: "yardim", eat: "yemek", food: "yemek", ok: "tamam", okay: "tamam",
 };
 // Filler words that TİD drops.
-export const STOP = new Set(["a", "an", "the", "am", "is", "are", "was", "be", "to", "of", "and", "ve", "ederim", "bir", "mi", "mu", "mı", "do", "does"]);
+export const STOP = new Set(["a", "an", "the", "am", "is", "are", "was", "be", "to", "of", "and", "ve", "ederim", "bir", "mi", "mu", "mı", "do", "does",
+  // forms of "olmak" (to be/happen): grammatical, TİD drops them ("olur" = okay stays a sign)
+  "oldu", "olmus", "olacak", "oluyor", "olsun", "oldum", "olduk"]);
+
+// English inflections: crying → cry, sugars → sugar, cooked → cook, tried → try, going → go.
+function englishStem(w: string, idx: Map<string, string>): string | undefined {
+  const cands = [
+    w.replace(/ies$/, "y"), w.replace(/ied$/, "y"), w.replace(/ing$/, ""), w.replace(/ing$/, "e"),
+    w.replace(/ed$/, ""), w.replace(/ed$/, "e"), w.replace(/es$/, ""), w.replace(/s$/, ""),
+    w.replace(/([b-df-hj-np-tv-z])\1ing$/, "$1"),   // running → run
+  ];
+  for (const c of cands) if (c !== w && c.length >= 2 && idx.has(c)) return idx.get(c);
+  return undefined;
+}
+
+// Function words that carry no sign of their own: they never count as "unmatched".
+const FUNCTION = new Set(("there here this that these those it its he she they we you i me my your his her our their " +
+  "him them us with in on at for from into by about as so very too also just then than if when while " +
+  "has have had will would can could should shall may might must there's it's i'm cok daha icin gibi ama cunku " +
+  "su o bu ile gunu gun").split(" "));
 
 export function buildIndex(signs: SignEntry[]): Map<string, string> {
   const idx = new Map<string, string>(Object.entries(ALIASES));
@@ -44,6 +64,8 @@ export function buildIndex(signs: SignEntry[]): Map<string, string> {
     for (const en of s.en.split("/")) {
       const base = fold(en.replace(/\(.*?\)/g, ""));   // "orange (color)" → "orange"
       if (base && !idx.has(base)) idx.set(base, s.id);
+      const noBe = base.replace(/^(be|not) /, "");      // "be hungry" → "hungry"
+      if (noBe !== base && !idx.has(noBe)) idx.set(noBe, s.id);
     }
     // verbs: "calismak" → also match stem "calis"
     const t = fold(s.tr);
@@ -64,11 +86,15 @@ export function lexiconTranslate(text: string, idx: Map<string, string>) {
     if (STOP.has(w)) continue;
     let hit = idx.get(w);
     if (!hit) for (const suf of SUFFIXES) {
-      if (w.endsWith(suf) && w.length - suf.length >= 2 && idx.has(w.slice(0, -suf.length))) {
-        hit = idx.get(w.slice(0, -suf.length)); break;
-      }
+      if (!w.endsWith(suf) || w.length - suf.length < 2) continue;
+      const stem = w.slice(0, -suf.length);
+      // "agliyor" → "agl" + a → "agla" (the verb stem's last vowel drops before -iyor)
+      const k = [stem, stem + "a", stem + "e"].find((c) => idx.has(c));
+      if (k) { hit = idx.get(k); break; }
     }
-    if (hit) { glosses.push(hit); pairs.push({ word: w, id: hit }); } else unknown.push(w);
+    if (!hit) hit = englishStem(w, idx);
+    if (hit) { glosses.push(hit); pairs.push({ word: w, id: hit }); }
+    else if (!FUNCTION.has(w)) unknown.push(w);   // only content words count as unmatched
   }
   return { glosses, unknown, pairs };
 }

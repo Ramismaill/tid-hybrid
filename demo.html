@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TİD Hybrid – end-to-end test</title>
+    <style>
+      body { margin: 0; background: #1a1a2e; color: #eee; font: 15px system-ui, sans-serif; }
+      .bar { padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      input { flex: 1; min-width: 260px; padding: 8px; font-size: 16px; }
+      button { padding: 8px 14px; font-size: 15px; cursor: pointer; }
+      #info { padding: 0 10px; min-height: 44px; }
+      .chip { display: inline-block; padding: 3px 9px; margin: 2px; border-radius: 12px; background: #33335a; }
+      .chip.on { background: #f59e0b; color: #111; font-weight: 600; }
+      .muted { opacity: .7; font-size: 13px; }
+      canvas { width: 100vw; height: 72vh; display: block; }
+      .samples button { background: #2a2a48; color: #ddd; border: 1px solid #44446a; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <input id="q" value="Merhaba, ben yorgunum, eczaneden ilaç lazım" />
+      <button id="go">Translate &amp; sign</button>
+    </div>
+    <div class="bar samples" id="samples"></div>
+    <div id="info"></div>
+    <canvas id="c"></canvas>
+    <script type="module" src="/src/demo.ts"></script>
+  </body>
+</html>
