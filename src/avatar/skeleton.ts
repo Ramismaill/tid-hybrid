@@ -214,7 +214,7 @@ class Hand {
       // thumb (1–4) and index finger (5–8) get the lighter tone
       this.bones.push(new Capsule(group, j <= 8 ? hi : base, ORDER.finger));
     });
-    for (const t of FINGER_TIPS) this.tips.push(disc(group, hi, ORDER.tip));
+    FINGER_TIPS.forEach(() => this.tips.push(disc(group, hi, ORDER.tip)));
   }
   update(p: THREE.Vector2[], W: number) {
     this.palm.set(PALM.map((i) => p[i]));

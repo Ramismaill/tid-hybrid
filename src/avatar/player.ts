@@ -458,7 +458,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     figure.setOpts({ bodyWidth: refWidth });
     if (bodyW !== refWidth) { bodyW = refWidth; frame(); }
 
-    const clips: (Clip | null)[] = raws.map((frames, i) => {
+    const clips: (Clip | null)[] = raws.map((frames) => {
       if (!frames) {
         return null;
       }
