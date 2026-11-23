@@ -139,6 +139,7 @@ async function callModel(model: any, text: string, hint: Hint) {
 
 /** Call once after the first user interaction to load Nano before the first real translation. */
 let warming: Promise<void> | null = null;
+let cloudCalls = 0;
 export function warmUp(): Promise<void> {
   return (warming ??= doWarm());
 }
@@ -196,9 +197,11 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
     }
     if (online) {
       // Don't let a slow or failing cloud call keep the user waiting: after 7 s use the dictionary.
+      // First cloud call of the session gets 15 s (cold start); later calls 7 s.
+      const limit = cloudCalls++ === 0 ? 15000 : 7000;
       const r = await Promise.race([
         callModel(cloud, text, lx),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("cloud timeout (7 s)")), 7000)),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`cloud timeout (${limit / 1000} s)`)), limit)),
       ]);
       const out = { glosses: clean(r.glosses), unknown: r.unknown };
       writeCache(key, out);

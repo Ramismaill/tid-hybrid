@@ -3,7 +3,7 @@
 import { initializeApp } from "firebase/app";
 import { getAI, GoogleAIBackend } from "firebase/ai";
 import { getRemoteConfig, fetchAndActivate, getValue } from "firebase/remote-config";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import { initializeAppCheck, getToken, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 
 const env = import.meta.env;
 
@@ -24,12 +24,16 @@ export const app = initializeApp({
 // App Check is required by the hackathon. Provider: reCAPTCHA Enterprise / Fraud Defense (site key created in the tid-hybrid Cloud project). On localhost we use the debug provider:
 // the browser console prints a debug token on first run; register it in
 // Firebase console → App Check → Apps → Manage debug tokens.
+let appCheck: AppCheck | null = null;
 if (env.VITE_RECAPTCHA_SITE_KEY) {
   if (env.DEV) (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APPCHECK_DEBUG_TOKEN || true;
-  initializeAppCheck(app, {
+  appCheck = initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
   });
+  // Fetch the first App Check token in the background right away, so the first
+  // cloud request doesn't pay for the token exchange.
+  if (navigator.onLine) getToken(appCheck).catch(() => {});
 }
 
 export const ai = getAI(app, { backend: new GoogleAIBackend() });
