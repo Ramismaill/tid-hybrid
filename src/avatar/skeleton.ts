@@ -47,7 +47,7 @@ const SIZE = {
   upperArm: 0.11,
   foreArm: 0.09,
   neck: 0.13,
-  shoulderPad: 0.12,
+  shoulderPad: 0.08,
   shoulderRound: 0.13,
   hipHalf: 0.39,
   hipDrop: 1.35,
@@ -66,6 +66,11 @@ const SIZE = {
   finger: 0.028,
   fingerEdge: 0.012,
   tip: 0.04,
+  faceEyeX: 0.1,
+  faceEyeY: 0.04,
+  faceMouthY: 0.14,
+  faceMouthHalf: 0.07,
+  widthSmooth: 0.08, // how fast the figure's size follows the recording (0–1)
 };
 
 const COL = {
@@ -219,6 +224,7 @@ export class SkeletonFigure {
   private opts: SkeletonOpts;
   private cx = 0;
   private cy = 0;
+  private Ws = 0; // smoothed shoulder width
   private lastLeft: number[] | null = null;
   private lastRight: number[] | null = null;
 
@@ -227,7 +233,7 @@ export class SkeletonFigure {
   private rh = Array.from({ length: 21 }, () => new THREE.Vector2());
 
   private torso: Poly;
-  private shoulders: THREE.Mesh[];
+  private shoulderBar: Capsule;
   private neck: Capsule;
   private headEdge: THREE.Mesh;
   private head: THREE.Mesh;
@@ -246,7 +252,7 @@ export class SkeletonFigure {
       torso = material(COL.torso);
 
     this.torso = new Poly(g, torso, ORDER.torso, 4);
-    this.shoulders = [disc(g, torso, ORDER.torso), disc(g, torso, ORDER.torso)];
+    this.shoulderBar = new Capsule(g, torso, ORDER.torso);
     this.neck = new Capsule(g, body, ORDER.neck);
     this.headEdge = disc(g, material(COL.headEdge), ORDER.headEdge);
     this.head = disc(g, material(COL.head), ORDER.head);
@@ -259,7 +265,10 @@ export class SkeletonFigure {
       new Capsule(g, face, ORDER.face),
       new Capsule(g, face, ORDER.face),
     ];
-    this.arms = [0, 1, 2, 3].map(() => new Capsule(g, body, ORDER.arm));
+    // upper arms share the torso color (sleeves), forearms are the lighter body color
+    this.arms = [torso, body, torso, body].map(
+      (m) => new Capsule(g, m, ORDER.arm),
+    );
     this.leftHand = new Hand(g, COL.left, COL.leftHi, COL.leftEdge);
     this.rightHand = new Hand(g, COL.right, COL.rightHi, COL.rightEdge);
     this.group.visible = false; // until the first update()
@@ -307,7 +316,9 @@ export class SkeletonFigure {
     this.rh.forEach((v, i) => this.toWorld(flat, 162 + i * 3, v));
 
     const P = this.pose;
-    const W = P[11].distanceTo(P[12]) || 0.5;
+    const rawW = P[11].distanceTo(P[12]) || 0.5;
+    this.Ws = this.Ws ? this.Ws + (rawW - this.Ws) * SIZE.widthSmooth : rawW;
+    const W = this.Ws;
     const mid = new THREE.Vector2()
       .addVectors(P[11], P[12])
       .multiplyScalar(0.5);
@@ -326,16 +337,13 @@ export class SkeletonFigure {
       V(mid.x - side * SIZE.hipHalf * W, hipY),
       V(mid.x + side * SIZE.hipHalf * W, hipY),
     ]);
-    [11, 12].forEach((i, k) => {
-      this.shoulders[k].position.set(P[i].x, P[i].y, 0);
-      this.shoulders[k].scale.setScalar(SIZE.shoulderRound * W);
-    });
+    // One rounded band across the shoulders, same thickness as the sleeves: no bumps.
+    this.shoulderBar.set(P[11], P[12], SIZE.upperArm * W);
 
     // Head: mostly anchored above the shoulders (stable neck), partly following the recording.
     const actual = V(P[0].x, P[0].y + SIZE.headLift * W);
     const anchor = V(mid.x, mid.y + SIZE.headRise * W);
     const head = anchor.clone().lerp(actual, SIZE.headFollow);
-    const shift = head.clone().sub(actual); // move the face with the head
     this.headEdge.position.set(head.x, head.y, 0);
     this.headEdge.scale.set(
       (SIZE.headX + SIZE.headEdge) * W,
@@ -346,20 +354,21 @@ export class SkeletonFigure {
     this.head.scale.set(SIZE.headX * W, SIZE.headY * W, 1);
     this.neck.set(mid, head, SIZE.neck * W);
 
-    // Face: eyes (pose 2, 5), brows above them, a soft smile between the mouth corners (pose 9, 10).
-    [2, 5].forEach((i, k) => {
-      const e = P[i].clone().add(shift);
-      this.eyes[k].position.set(e.x, e.y, 0);
+    // Face: fixed spots inside the head, so it never twists or squashes.
+    [-1, 1].forEach((s, k) => {
+      const ex = head.x + s * SIZE.faceEyeX * W,
+        ey = head.y + SIZE.faceEyeY * W;
+      this.eyes[k].position.set(ex, ey, 0);
       this.eyes[k].scale.setScalar(SIZE.eye * W);
-      const by = e.y + SIZE.browLift * W,
+      const by = ey + SIZE.browLift * W,
         bw = SIZE.browWidth * W;
-      this.brows[k].set(V(e.x - bw, by), V(e.x + bw, by), SIZE.brow * W);
+      this.brows[k].set(V(ex - bw, by), V(ex + bw, by), SIZE.brow * W);
     });
-    const m1 = P[9].clone().add(shift),
-      m2 = P[10].clone().add(shift);
-    const mm = V((m1.x + m2.x) / 2, (m1.y + m2.y) / 2 - SIZE.smile * W);
-    this.mouth[0].set(m1, mm, SIZE.mouth * W);
-    this.mouth[1].set(mm, m2, SIZE.mouth * W);
+    const my = head.y - SIZE.faceMouthY * W,
+      mh = SIZE.faceMouthHalf * W;
+    const mm = V(head.x, my - SIZE.smile * W);
+    this.mouth[0].set(V(head.x - mh, my), mm, SIZE.mouth * W);
+    this.mouth[1].set(mm, V(head.x + mh, my), SIZE.mouth * W);
 
     // Arms: thicker upper arm, slimmer forearm.
     this.arms[0].set(P[11], P[13], SIZE.upperArm * W);

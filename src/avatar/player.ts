@@ -27,7 +27,9 @@ const INTRO_BLEND = 8; // current pose → first sign
 const OUTRO_BLEND = 10; // last sign → resting pose
 const HIP_DROP = 1.35; // hips sit this many shoulder-widths below the shoulders
 const HIP_HALF = 0.39; // half hip width, in shoulder-widths
+
 const HAND_LEN = 0.28; // wrist → middle-finger base, in shoulder-widths
+const HAND_MAX = 0.5; // longest drawn wrist → middle-fingertip length, in shoulder-widths
 
 // ---------- helpers ----------
 
@@ -153,9 +155,19 @@ function normalizeClip(frames: Frame[], refWidth: number | null): number {
   return target;
 }
 
-/** Same hand size in every clip. Measured in 3D so a hand tilted toward the
- *  camera is not mistaken for a small hand; the correction is also capped. */
+/** Same hand size in every clip (3D, capped), plus a per-frame limit so a hand
+ *  pointing straight down or mid-transition never turns into a giant rake. */
 function scaleHands(frames: Frame[], width: number): void {
+  const scaleAround = (f: Frame, base: number, k: number) => {
+    const wx = f[base],
+      wy = f[base + 1],
+      wz = f[base + 2];
+    for (let i = 1; i < 21; i++) {
+      f[base + i * 3] = wx + (f[base + i * 3] - wx) * k;
+      f[base + i * 3 + 1] = wy + (f[base + i * 3 + 1] - wy) * k;
+      f[base + i * 3 + 2] = wz + (f[base + i * 3 + 2] - wz) * k;
+    }
+  };
   for (const base of [LEFT, RIGHT]) {
     const lens = frames.map((f) =>
       Math.hypot(
@@ -165,17 +177,17 @@ function scaleHands(frames: Frame[], width: number): void {
       ),
     );
     const m = median(lens);
-    if (!m) continue;
-    const k = Math.min(1.25, Math.max(0.75, (HAND_LEN * width) / m));
+    if (m) {
+      const k = Math.min(1.1, Math.max(0.8, (HAND_LEN * width) / m));
+      for (const f of frames) scaleAround(f, base, k);
+    }
+    const cap = HAND_MAX * width;
     for (const f of frames) {
-      const wx = f[base],
-        wy = f[base + 1],
-        wz = f[base + 2];
-      for (let i = 1; i < 21; i++) {
-        f[base + i * 3] = wx + (f[base + i * 3] - wx) * k;
-        f[base + i * 3 + 1] = wy + (f[base + i * 3 + 1] - wy) * k;
-        f[base + i * 3 + 2] = wz + (f[base + i * 3 + 2] - wz) * k;
-      }
+      const len = Math.hypot(
+        f[base + 36] - f[base],
+        f[base + 37] - f[base + 1],
+      ); // wrist → point 12
+      if (len > cap) scaleAround(f, base, cap / len);
     }
   }
 }
