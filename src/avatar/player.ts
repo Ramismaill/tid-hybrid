@@ -27,6 +27,7 @@ const INTRO_BLEND = 8; // current pose → first sign
 const OUTRO_BLEND = 10; // last sign → resting pose
 const HIP_DROP = 1.35; // hips sit this many shoulder-widths below the shoulders
 const HIP_HALF = 0.39; // half hip width, in shoulder-widths
+const HAND_LEN = 0.28; // wrist → middle-finger base, in shoulder-widths
 
 // ---------- helpers ----------
 
@@ -140,29 +141,55 @@ function normalizeClip(frames: Frame[], refWidth: number | null): number {
     }
   }
 
-  // Hips (pose 23, 24): fixed height and width, so the torso stops stretching.
-  // The shoulder midpoint is now at (0, 0) and y grows downward.
-  const hipX: number[] = [],
-    hipY: number[] = [],
-    hipHalf: number[] = [];
+  // Hips (pose 23, 24): rigidly placed under the shoulders, level, fixed width.
   for (const f of frames) {
-    hipX.push((f[69] + f[72]) / 2);
-    hipY.push((f[70] + f[73]) / 2);
-    hipHalf.push(Math.abs(f[72] - f[69]) / 2 || 1e-6);
-  }
-  const dx = -median(hipX),
-    dy = HIP_DROP * target - median(hipY);
-  const k = (HIP_HALF * target) / median(hipHalf);
-  for (const f of frames) {
-    const mx2 = (f[69] + f[72]) / 2 + dx,
-      my2 = (f[70] + f[73]) / 2 + dy;
-    for (const o of [69, 72]) {
-      const half = (f[o] - (f[69] + f[72]) / 2) * k;
-      f[o] = mx2 + half;
-      f[o + 1] = my2;
-    }
+    const sx = (f[33] + f[36]) / 2,
+      sy = (f[34] + f[37]) / 2;
+    const side = Math.sign(f[33] - sx) || 1; // which side pose 11 (and so 23) is on
+    f[69] = sx + side * HIP_HALF * target;
+    f[72] = sx - side * HIP_HALF * target;
+    f[70] = f[73] = sy + HIP_DROP * target;
   }
   return target;
+}
+
+/** Same hand size in every clip (keeps per-frame foreshortening). */
+function scaleHands(frames: Frame[], width: number): void {
+  for (const base of [LEFT, RIGHT]) {
+    const lens = frames.map((f) =>
+      Math.hypot(f[base + 27] - f[base], f[base + 28] - f[base + 1]),
+    );
+    const m = median(lens);
+    if (!m) continue;
+    const k = (HAND_LEN * width) / m;
+    for (const f of frames) {
+      const wx = f[base],
+        wy = f[base + 1];
+      for (let i = 1; i < 21; i++) {
+        f[base + i * 3] = wx + (f[base + i * 3] - wx) * k;
+        f[base + i * 3 + 1] = wy + (f[base + i * 3 + 1] - wy) * k;
+      }
+    }
+  }
+}
+
+/** Face points (pose 0–10) missing for a frame → borrow the nearest good frame's face. */
+function fillFace(frames: Frame[], width: number): void {
+  const good = (f: Frame) =>
+    f[1] < -0.25 * width && Math.abs(f[0]) < 0.6 * width;
+  let last: number[] | null = null;
+  for (const f of frames) {
+    if (!good(f)) {
+      if (last) f.splice(0, 33, ...last);
+    } else last = f.slice(0, 33);
+  }
+  last = null;
+  for (let i = frames.length - 1; i >= 0; i--) {
+    const f = frames[i];
+    if (!good(f)) {
+      if (last) f.splice(0, 33, ...last);
+    } else last = f.slice(0, 33);
+  }
 }
 
 /** Active = at least one wrist raised above the middle of the torso (y grows DOWNWARD). */
@@ -300,6 +327,8 @@ export function createPlayer(canvas: HTMLCanvasElement) {
         fillHands(frames);
         anchorHands(frames);
         refWidth = normalizeClip(frames, refWidth);
+        scaleHands(frames, refWidth);
+        fillFace(frames, refWidth);
         return { frames: trimRest(frames), rest: frames[frames.length - 1] };
       });
 

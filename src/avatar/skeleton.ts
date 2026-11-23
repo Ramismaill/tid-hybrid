@@ -1,23 +1,10 @@
 /**
- * SkeletonFigure — renders raw landmark frames DIRECTLY in 3D (no retargeting).
+ * SkeletonFigure — stylized 2D figure drawn straight from landmark frames.
  * Layout: 225 = 75 kp × 3 → [0:99] pose(33) · [99:162] left hand(21) · [162:225] right hand(21)
- * Coords are shoulder-centered, image y-DOWN, range ~[-1,1].
+ * Coords are shoulder-centered, image y-DOWN.
  * Authors: Ram Ismail, Muhammet Ay
  */
 import * as THREE from "three";
-
-const POSE_BONES: [number, number][] = [
-  [11, 12],
-  [11, 13],
-  [13, 15],
-  [12, 14],
-  [14, 16],
-  [11, 23],
-  [12, 24],
-  [23, 24],
-  [0, 11],
-  [0, 12],
-];
 
 export const HAND_BONES: [number, number][] = [
   [0, 1],
@@ -41,113 +28,219 @@ export const HAND_BONES: [number, number][] = [
   [18, 19],
   [19, 20],
 ];
-
-const POSE_JOINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24];
+const FINGER_TIPS = [4, 8, 12, 16, 20];
+const PALM = [0, 1, 5, 9, 13, 17]; // outline of the palm (fan from the wrist)
 
 export interface SkeletonOpts {
   scale: number;
   yOffset: number;
-  zScale: number;
   flipX: number;
 }
 export const DEFAULT_SKELETON_OPTS: SkeletonOpts = {
   scale: 1.6,
   yOffset: 1.3,
-  zScale: 0,
   flipX: 1,
 };
 
-const COL_POSE = new THREE.Color(0x5b8def);
-const COL_LEFT = new THREE.Color(0xe24a4a);
-const COL_RIGHT = new THREE.Color(0x3fb950);
+// Sizes are fractions of the shoulder width (W), so the figure keeps its proportions.
+const SIZE = {
+  upperArm: 0.11,
+  foreArm: 0.09,
+  neck: 0.13,
+  shoulderPad: 0.12,
+  headX: 0.27,
+  headY: 0.33,
+  headEdge: 0.025,
+  headLift: 0.06,
+  eye: 0.035,
+  mouth: 0.018,
+  finger: 0.028,
+  tip: 0.04,
+};
+
+const COL = {
+  body: 0x6d8cf0,
+  torso: 0x3b4f9a,
+  head: 0xc7d2fe,
+  headEdge: 0x6d8cf0,
+  face: 0x1a1a2e,
+  left: 0xff6b6b,
+  leftHi: 0xffa3a3,
+  right: 0x3ddc84,
+  rightHi: 0x8ff0b8,
+};
+
+// Draw order (higher = on top). Everything is "transparent" so this order is respected.
+const ORDER = {
+  torso: 1,
+  neck: 2,
+  headEdge: 3,
+  head: 4,
+  face: 5,
+  arm: 6,
+  palm: 7,
+  finger: 8,
+  tip: 9,
+};
+
+const material = (color: number, opacity = 1) =>
+  new THREE.MeshBasicMaterial({
+    color,
+    opacity,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+const RECT = new THREE.PlaneGeometry(1, 1);
+const DISC = new THREE.CircleGeometry(1, 24);
+
+/** A flat capsule: a rectangle with round caps at both ends. */
+class Capsule {
+  private rect: THREE.Mesh;
+  private capA: THREE.Mesh;
+  private capB: THREE.Mesh;
+  constructor(group: THREE.Group, mat: THREE.Material, order: number) {
+    this.rect = new THREE.Mesh(RECT, mat);
+    this.capA = new THREE.Mesh(DISC, mat);
+    this.capB = new THREE.Mesh(DISC, mat);
+    for (const m of [this.rect, this.capA, this.capB]) {
+      m.renderOrder = order;
+      m.frustumCulled = false;
+      group.add(m);
+    }
+  }
+  set(a: THREE.Vector2, b: THREE.Vector2, r: number) {
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1e-6;
+    this.rect.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
+    this.rect.rotation.z = Math.atan2(dy, dx);
+    this.rect.scale.set(len, 2 * r, 1);
+    this.capA.position.set(a.x, a.y, 0);
+    this.capA.scale.setScalar(r);
+    this.capB.position.set(b.x, b.y, 0);
+    this.capB.scale.setScalar(r);
+  }
+}
+
+/** A filled polygon whose corners are updated every frame. */
+class Poly {
+  private pos: Float32Array;
+  private geo = new THREE.BufferGeometry();
+  constructor(
+    group: THREE.Group,
+    mat: THREE.Material,
+    order: number,
+    corners: number,
+  ) {
+    this.pos = new Float32Array(corners * 3);
+    this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
+    const idx: number[] = [];
+    for (let i = 1; i < corners - 1; i++) idx.push(0, i, i + 1); // triangle fan
+    this.geo.setIndex(idx);
+    const mesh = new THREE.Mesh(this.geo, mat);
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+  }
+  set(points: THREE.Vector2[]) {
+    points.forEach((p, i) => {
+      this.pos[i * 3] = p.x;
+      this.pos[i * 3 + 1] = p.y;
+      this.pos[i * 3 + 2] = 0;
+    });
+    this.geo.attributes.position.needsUpdate = true;
+  }
+}
+
+class Hand {
+  private palm: Poly;
+  private bones: Capsule[] = [];
+  private tips: THREE.Mesh[] = [];
+  constructor(group: THREE.Group, color: number, highlight: number) {
+    this.palm = new Poly(group, material(color, 0.45), ORDER.palm, PALM.length);
+    const base = material(color),
+      hi = material(highlight);
+    HAND_BONES.forEach(([, j]) => {
+      // thumb (1–4) and index finger (5–8) get the lighter tone
+      this.bones.push(new Capsule(group, j <= 8 ? hi : base, ORDER.finger));
+    });
+    for (const t of FINGER_TIPS) {
+      const m = new THREE.Mesh(DISC, t <= 8 ? hi : base);
+      m.renderOrder = ORDER.tip;
+      m.frustumCulled = false;
+      group.add(m);
+      this.tips.push(m);
+    }
+  }
+  update(p: THREE.Vector2[], W: number) {
+    this.palm.set(PALM.map((i) => p[i]));
+    HAND_BONES.forEach(([i, j], k) =>
+      this.bones[k].set(p[i], p[j], SIZE.finger * W),
+    );
+    FINGER_TIPS.forEach((t, k) => {
+      this.tips[k].position.set(p[t].x, p[t].y, 0);
+      this.tips[k].scale.setScalar(SIZE.tip * W);
+    });
+  }
+}
 
 export class SkeletonFigure {
   group = new THREE.Group();
   private opts: SkeletonOpts;
-  private joints: THREE.InstancedMesh;
-  private lines: THREE.LineSegments;
-  private linePos: Float32Array;
-  private headCircle: THREE.LineLoop;
-  private dummy = new THREE.Object3D();
-  private _a = new THREE.Vector3();
-  private _b = new THREE.Vector3();
   private cx = 0;
   private cy = 0;
   private lastLeft: number[] | null = null;
   private lastRight: number[] | null = null;
 
+  private pose = Array.from({ length: 33 }, () => new THREE.Vector2());
+  private lh = Array.from({ length: 21 }, () => new THREE.Vector2());
+  private rh = Array.from({ length: 21 }, () => new THREE.Vector2());
+
+  private torso: Poly;
+  private neck: Capsule;
+  private headEdge: THREE.Mesh;
+  private head: THREE.Mesh;
+  private eyes: THREE.Mesh[];
+  private mouth: Capsule;
+  private arms: Capsule[];
+  private leftHand: Hand;
+  private rightHand: Hand;
+
   constructor(opts: SkeletonOpts = DEFAULT_SKELETON_OPTS) {
     this.opts = { ...opts };
+    const g = this.group;
+    const body = material(COL.body),
+      face = material(COL.face);
 
-    const jointCount = POSE_JOINTS.length + 21 + 21;
-    const sphere = new THREE.SphereGeometry(1, 10, 10);
-    const jmat = new THREE.MeshBasicMaterial();
-    this.joints = new THREE.InstancedMesh(sphere, jmat, jointCount);
-    this.joints.frustumCulled = false;
-    let idx = 0;
-    for (let i = 0; i < POSE_JOINTS.length; i++)
-      this.joints.setColorAt(idx++, COL_POSE);
-    for (let i = 0; i < 21; i++) this.joints.setColorAt(idx++, COL_LEFT);
-    for (let i = 0; i < 21; i++) this.joints.setColorAt(idx++, COL_RIGHT);
-    if (this.joints.instanceColor) this.joints.instanceColor.needsUpdate = true;
-    this.dummy.scale.setScalar(0);
-    this.dummy.updateMatrix();
-    for (let i = 0; i < jointCount; i++)
-      this.joints.setMatrixAt(i, this.dummy.matrix);
-    this.joints.instanceMatrix.needsUpdate = true;
-    this.group.add(this.joints);
+    this.torso = new Poly(g, material(COL.torso, 0.55), ORDER.torso, 4);
+    this.neck = new Capsule(g, body, ORDER.neck);
 
-    const segCount = POSE_BONES.length + HAND_BONES.length * 2;
-    this.linePos = new Float32Array(segCount * 2 * 3);
-    const lcol = new Float32Array(segCount * 2 * 3);
-    let c = 0;
-    const pushCol = (col: THREE.Color) => {
-      for (let k = 0; k < 2; k++) {
-        lcol[c++] = col.r;
-        lcol[c++] = col.g;
-        lcol[c++] = col.b;
-      }
-    };
-    for (let i = 0; i < POSE_BONES.length; i++) pushCol(COL_POSE);
-    for (let i = 0; i < HAND_BONES.length; i++) pushCol(COL_LEFT);
-    for (let i = 0; i < HAND_BONES.length; i++) pushCol(COL_RIGHT);
-    const lgeo = new THREE.BufferGeometry();
-    lgeo.setAttribute("position", new THREE.BufferAttribute(this.linePos, 3));
-    lgeo.setAttribute("color", new THREE.BufferAttribute(lcol, 3));
-    this.lines = new THREE.LineSegments(
-      lgeo,
-      new THREE.LineBasicMaterial({ vertexColors: true }),
-    );
-    this.lines.frustumCulled = false;
-    this.group.add(this.lines);
+    this.headEdge = new THREE.Mesh(DISC, material(COL.headEdge));
+    this.head = new THREE.Mesh(DISC, material(COL.head));
+    this.headEdge.renderOrder = ORDER.headEdge;
+    this.head.renderOrder = ORDER.head;
+    this.eyes = [new THREE.Mesh(DISC, face), new THREE.Mesh(DISC, face)];
+    for (const e of this.eyes) e.renderOrder = ORDER.face;
+    for (const m of [this.headEdge, this.head, ...this.eyes]) {
+      m.frustumCulled = false;
+      g.add(m);
+    }
+    this.mouth = new Capsule(g, face, ORDER.face);
 
-    const circlePts = Array.from({ length: 48 }, (_, i) => {
-      const t = (i / 48) * Math.PI * 2;
-      return new THREE.Vector3(Math.cos(t), Math.sin(t), 0);
-    });
-    this.headCircle = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(circlePts),
-      new THREE.LineBasicMaterial({ color: COL_POSE }),
-    );
-    this.headCircle.visible = false;
-    this.group.add(this.headCircle);
+    this.arms = [0, 1, 2, 3].map(() => new Capsule(g, body, ORDER.arm));
+    this.leftHand = new Hand(g, COL.left, COL.leftHi);
+    this.rightHand = new Hand(g, COL.right, COL.rightHi);
+    this.group.visible = false; // until the first update()
   }
 
-  private map(flat: number[], base: number, i: number, out: THREE.Vector3) {
-    const o = base + i * 3;
+  private toWorld(flat: ArrayLike<number>, o: number, out: THREE.Vector2) {
     out.set(
       (flat[o] - this.cx) * this.opts.scale * this.opts.flipX,
-      -(flat[o + 1] - this.cy) * this.opts.scale + this.opts.yOffset,
-      -flat[o + 2] * this.opts.scale * this.opts.zScale,
+      -(flat[o + 1] - this.cy) * this.opts.scale + this.opts.yOffset, // image y-down → world y-up
     );
-  }
-
-  private setJoint(i: number, v: THREE.Vector3, radius: number) {
-    this.dummy.position.copy(v);
-    this.dummy.scale.setScalar(radius);
-    this.dummy.rotation.set(0, 0, 0);
-    this.dummy.updateMatrix();
-    this.joints.setMatrixAt(i, this.dummy.matrix);
   }
 
   private static handDegenerate(flat: number[], base: number): boolean {
@@ -167,6 +260,7 @@ export class SkeletonFigure {
   }
 
   update(flat: number[]) {
+    // Safety net: hold the last good hand if one is still missing.
     const leftBad = SkeletonFigure.handDegenerate(flat, 99);
     const rightBad = SkeletonFigure.handDegenerate(flat, 162);
     if ((leftBad && this.lastLeft) || (rightBad && this.lastRight)) {
@@ -179,48 +273,57 @@ export class SkeletonFigure {
 
     this.cx = (flat[33] + flat[36]) / 2;
     this.cy = (flat[34] + flat[37]) / 2;
+    this.pose.forEach((v, i) => this.toWorld(flat, i * 3, v));
+    this.lh.forEach((v, i) => this.toWorld(flat, 99 + i * 3, v));
+    this.rh.forEach((v, i) => this.toWorld(flat, 162 + i * 3, v));
 
-    const v = this._a;
-    let ji = 0;
-    for (const p of POSE_JOINTS) {
-      this.map(flat, 0, p, v);
-      this.setJoint(ji++, v, 0.022);
-    }
-    for (let h = 0; h < 21; h++) {
-      this.map(flat, 99, h, v);
-      this.setJoint(ji++, v, 0.011);
-    }
-    for (let h = 0; h < 21; h++) {
-      this.map(flat, 162, h, v);
-      this.setJoint(ji++, v, 0.011);
-    }
-    this.joints.instanceMatrix.needsUpdate = true;
+    const P = this.pose;
+    const W = P[11].distanceTo(P[12]) || 0.5;
 
-    let li = 0;
-    const a = this._a,
-      b = this._b;
-    const seg = (base: number, i: number, j: number) => {
-      this.map(flat, base, i, a);
-      this.map(flat, base, j, b);
-      this.linePos[li++] = a.x;
-      this.linePos[li++] = a.y;
-      this.linePos[li++] = a.z;
-      this.linePos[li++] = b.x;
-      this.linePos[li++] = b.y;
-      this.linePos[li++] = b.z;
-    };
-    for (const [i, j] of POSE_BONES) seg(0, i, j);
-    for (const [i, j] of HAND_BONES) seg(99, i, j);
-    for (const [i, j] of HAND_BONES) seg(162, i, j);
-    (
-      this.lines.geometry.getAttribute("position") as THREE.BufferAttribute
-    ).needsUpdate = true;
+    // Torso: shoulders pushed outward a bit so the arms grow out of the body.
+    const out = new THREE.Vector2()
+      .subVectors(P[11], P[12])
+      .normalize()
+      .multiplyScalar(SIZE.shoulderPad * W);
+    this.torso.set([
+      P[11].clone().add(out),
+      P[12].clone().sub(out),
+      P[24],
+      P[23],
+    ]);
 
-    const r = 0.075 * this.opts.scale;
-    this.map(flat, 0, 0, v);
-    this.headCircle.position.set(v.x, v.y + r * 0.45, v.z);
-    this.headCircle.scale.setScalar(r);
-    this.headCircle.visible = true;
+    // Head: fixed-size oval just above the nose, so it never grows or shrinks.
+    const hx = P[0].x,
+      hy = P[0].y + SIZE.headLift * W;
+    this.headEdge.position.set(hx, hy, 0);
+    this.headEdge.scale.set(
+      (SIZE.headX + SIZE.headEdge) * W,
+      (SIZE.headY + SIZE.headEdge) * W,
+      1,
+    );
+    this.head.position.set(hx, hy, 0);
+    this.head.scale.set(SIZE.headX * W, SIZE.headY * W, 1);
+    const shoulderMid = new THREE.Vector2()
+      .addVectors(P[11], P[12])
+      .multiplyScalar(0.5);
+    this.neck.set(shoulderMid, new THREE.Vector2(hx, hy), SIZE.neck * W);
+
+    // Face: eyes (pose 2, 5) and mouth (pose 9 → 10).
+    [2, 5].forEach((i, k) => {
+      this.eyes[k].position.set(P[i].x, P[i].y, 0);
+      this.eyes[k].scale.setScalar(SIZE.eye * W);
+    });
+    this.mouth.set(P[9], P[10], SIZE.mouth * W);
+
+    // Arms: thicker upper arm, slimmer forearm.
+    this.arms[0].set(P[11], P[13], SIZE.upperArm * W);
+    this.arms[1].set(P[13], P[15], SIZE.foreArm * W);
+    this.arms[2].set(P[12], P[14], SIZE.upperArm * W);
+    this.arms[3].set(P[14], P[16], SIZE.foreArm * W);
+
+    this.leftHand.update(this.lh, W);
+    this.rightHand.update(this.rh, W);
+    this.group.visible = true;
   }
 
   setVisible(b: boolean) {

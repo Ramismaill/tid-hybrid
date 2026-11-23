@@ -16,18 +16,21 @@
     <canvas id="c" style="width: 100vw; height: 85vh; display: block"></canvas>
     <script type="module">
       import { createPlayer } from "/src/avatar/player.ts";
+      import { loadVocab } from "/src/vocab.ts";
+      const vocab = await loadVocab();
+      const tr = Object.fromEntries(vocab.signs.map((s) => [s.id, s.tr]));
+      const now = document.getElementById("now");
       const player = createPlayer(document.getElementById("c"));
       document.getElementById("sp").onchange = (e) =>
         player.setSpeed(+e.target.value);
       document.getElementById("go").onclick = async () => {
         const ids = document.getElementById("q").value.trim().split(/\s+/);
-        document.getElementById("now").textContent = "...";
+        now.textContent = "...";
         await player.playSequence(
           ids,
-          (id, i) =>
-            (document.getElementById("now").textContent = `${i + 1}. ${id}`),
+          (id, i) => (now.textContent = `${i + 1}. ${tr[id] ?? id}`),
         );
-        document.getElementById("now").textContent += "  ✓";
+        now.textContent += "  ✓";
       };
     </script>
   </body>
