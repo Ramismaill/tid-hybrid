@@ -190,14 +190,38 @@ export function warmUp(): Promise<void> {
 // Must be triggered by a user interaction (click/keypress). Per Firebase docs, in PREFER_ON_DEVICE
 // mode a request sent before the device model is ready silently falls back to the cloud.
 export let deviceProgress = 0;
+/** "available" | "downloadable" | "downloading" | "unavailable" (no Prompt API: Firefox, Edge, Chrome without the flag). */
+export async function nanoStatus(): Promise<string> {
+  try {
+    const LM = (globalThis as any).LanguageModel;
+    if (!LM?.availability) return "unavailable";
+    return String(await LM.availability({
+      expectedInputs: [{ type: "text", languages: ["en"] }],
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
+    }));
+  } catch {
+    return "unavailable";
+  }
+}
+
 async function doWarm(): Promise<void> {
   try {
+    const status = await nanoStatus();
+    // No Nano in this browser: nothing to warm. (A warm-up prompt would just go to the cloud
+    // and make the user's first real translation wait for it.)
+    if (status === "unavailable") return;
     const { hybrid } = await init();
+    if (status !== "available") {
+      // Start the download in the background; requests use the cloud until it finishes.
+      if (typeof hybrid.initializeDeviceModel === "function")
+        hybrid.initializeDeviceModel((p: number) => { deviceProgress = p; }).catch(() => {});
+      return;
+    }
     if (typeof hybrid.initializeDeviceModel === "function") {
       await hybrid.initializeDeviceModel((p: number) => { deviceProgress = p; });
     }
     // First prompt loads Nano into memory so the user's first real request is fast.
-    await hybrid.generateContent("Sentence: hello\nDictionary matches (trust these): hello→selam\nUnmatched words: none");
+    await hybrid.generateContent("Sentence: hello\nDictionary matches (usually right): hello→selam\nUnmatched words: none");
   } catch (e) {
     console.warn("[warmUp]", e);
   }
