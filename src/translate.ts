@@ -23,9 +23,9 @@ export interface TranslateResult {
   ms: number;
 }
 
-const CACHE_KEY = "tid-cache-v4"; // bump when translation logic changes, so stale results are dropped
+const CACHE_KEY = "tid-cache-v11"; // bump when translation logic changes, so stale results are dropped
 
-let ready: Promise<{ hybrid: any; cloud: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
+let ready: Promise<{ hybrid: any; cloud: any; verifier: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
 
 function init() {
   return (ready ??= Promise.all([loadVocab(), loadKnobs()]).then(([v, knobs]) => {
@@ -34,7 +34,10 @@ function init() {
     const schema = Schema.object({
       properties: {
         glosses: Schema.array({ items: Schema.enumString({ enum: ids }) }),
-        unknown: Schema.array({ items: Schema.string() }),
+        added: Schema.array({
+          // plain string (validated in clean()): a second 226-value enum would double Nano's constraint cost
+          items: Schema.object({ properties: { word: Schema.string(), gloss: Schema.string() } }),
+        }),
       },
     });
     // Cloud Gemini rejects a 226-value enum ("too much branching"), so the cloud gets plain strings.
@@ -42,7 +45,9 @@ function init() {
     const cloudSchema = Schema.object({
       properties: {
         glosses: Schema.array({ items: Schema.string() }),
-        unknown: Schema.array({ items: Schema.string() }),
+        added: Schema.array({
+          items: Schema.object({ properties: { word: Schema.string(), gloss: Schema.string() } }),
+        }),
       },
     });
     const lexicon = v.signs.map((s) => `${s.id}: ${s.en}`).join("\n");
@@ -52,7 +57,9 @@ function init() {
       "keep content words in a natural TİD order (time, subject, object, verb; question words last). " +
       "Map synonyms to the closest gloss (e.g. 'hi' → selam, 'mom' → anne). " +
       "Drop forms of 'olmak' (oldu, olacak: happened/will be); only use 'olur' when the sentence means okay/agreed. " +
-      "Put meaningful words that have no gloss into 'unknown'.\n\nGLOSSES:\n" + lexicon;
+      "Never lose a negation: if something is negated (not, don't, never, değil, -me/-ma verbs), put 'hayir' right after the negated sign. " +
+      "For every gloss you add that is NOT in the dictionary matches, list it in 'added' with the exact sentence word it comes from. " +
+      "Never add a gloss that no word in the sentence means; leave words without a fitting gloss out.\n\nGLOSSES:\n" + lexicon;
 
     const hybrid = getGenerativeModel(ai, {
       mode: InferenceMode.PREFER_ON_DEVICE,
@@ -80,7 +87,20 @@ function init() {
       },
     } as any);
 
-    return { hybrid, cloud, index: buildIndex(v.signs), signs: v.signs, knobs };
+    // Self-check for glosses the model added beyond the dictionary (small models tend to
+    // fill unknown words with unrelated signs). Runs on-device only; the cloud model is trusted more.
+    const verifier = getGenerativeModel(ai, {
+      mode: InferenceMode.ONLY_ON_DEVICE,
+      onDeviceParams: {
+        createOptions: {
+          expectedInputs: [{ type: "text", languages: ["en"] }],
+          expectedOutputs: [{ type: "text", languages: ["en"] }],
+        },
+        promptOptions: { responseConstraint: Schema.object({ properties: { verdicts: Schema.array({ items: Schema.enumString({ enum: ["yes", "no"] }) }) } }) },
+      },
+    } as any);
+
+    return { hybrid, cloud, verifier, index: buildIndex(v.signs), signs: v.signs, knobs };
   }));
 }
 
@@ -124,17 +144,36 @@ type Hint = { pairs: { word: string; id: string }[]; unknown: string[] };
 async function callModel(model: any, text: string, hint: Hint) {
   const prompt =
     `Sentence: ${text}\n` +
-    `Dictionary matches (trust these): ${hint.pairs.map((p) => `${p.word}→${p.id}`).join(", ") || "none"}\n` +
-    `Unmatched words (map to the closest gloss if the meaning fits, else put in unknown): ${hint.unknown.join(", ") || "none"}\n` +
+    `Dictionary matches (usually right; drop or replace one only if it is clearly wrong in this sentence, e.g. a typo or another meaning): ${hint.pairs.map((p) => `${p.word}→${p.id}`).join(", ") || "none"}\n` +
+    `Unmatched words (map to the closest gloss only if the meaning fits, else leave out): ${hint.unknown.join(", ") || "none"}\n` +
     `Return the final gloss sequence in TİD order.`;
   const res = await model.generateContent(prompt);
   const parsed = JSON.parse(res.response.text());
   const src = String(res.response.inferenceSource ?? "").toLowerCase();
   return {
     glosses: (parsed.glosses ?? []) as string[],
-    unknown: (parsed.unknown ?? []) as string[],
+    added: (parsed.added ?? []) as { word: string; gloss: string }[],
     source: (src.includes("device") ? "on_device" : "in_cloud") as Source,
   };
+}
+
+/** Ask Nano whether each (word → sign) pair really means the same thing; keep only confirmed pairs. */
+async function verifyAdded(verifier: any, added: { word: string; gloss: string }[], meaning: Map<string, string>) {
+  const cand = added.filter((a) => meaning.has(a?.gloss));
+  if (!cand.length) return [];
+  const lines = cand.map((a, i) => `${i + 1}. "${a.word}" → "${meaning.get(a.gloss)}"`).join("\n");
+  try {
+    const res = await verifier.generateContent(
+      "For each numbered pair, answer yes if the English word on the left can reasonably be translated by the meaning " +
+      "on the right (same thing, synonym, plural or other form). Answer no if the left word is misspelled, made up, " +
+      "or means something else.\n" + lines + `\nReturn exactly ${cand.length} answers in 'verdicts', in order.`,
+    );
+    const v: string[] = JSON.parse(res.response.text()).verdicts ?? [];
+    return cand.filter((_, i) => v[i] === "yes");
+  } catch (e) {
+    console.warn("[verify] self-check failed, dropping added glosses", e);
+    return [];
+  }
 }
 
 /** Call once after the first user interaction to load Nano before the first real translation. */
@@ -173,17 +212,28 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
   const hit = opts.noCache ? undefined : readCache()[key];
   if (hit) return done({ ...hit, source: "cache", route: "seen before" });
 
-  const { hybrid, cloud, index, signs, knobs } = await init();
+  const { hybrid, cloud, verifier, index, signs, knobs } = await init();
   const valid = new Set(signs.map((s) => s.id));
   const lx = lexiconTranslate(text, index);
   // Keep model order, drop invalid ids, and re-insert any dictionary match the model dropped.
   const known = new Set(lx.pairs.map((p) => p.id));
-  const clean = (g: string[]) => {
-    // Extra glosses (not matched by the dictionary) are allowed only up to the number of unmatched words.
-    let extras = lx.unknown.length;
-    const out = g.filter((x) => valid.has(x) && (known.has(x) || extras-- > 0));
-    lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
-    return timeFirst(out);
+  const unmatched = new Set(lx.unknown);
+  // A gloss the dictionary did not find is kept only if the model names the unmatched sentence
+  // word it comes from ("exhausted" → yorgun). Ungrounded extras are dropped.
+  // enforce = re-insert dictionary matches the model dropped. Used for Nano (it tends to drop words);
+  // the cloud model may overrule the dictionary (e.g. "kac" = how many, not kacmak).
+  const clean = (g: string[], added: { word: string; gloss: string }[], enforce = true) => {
+    const grounded = new Map<string, string>(); // gloss → word
+    for (const a of added) {
+      const w = fold(String(a?.word ?? ""));
+      // the cloud (enforce=false) may also re-map a word the dictionary matched wrongly ("ayne": ayna → ayni)
+      const eligible = unmatched.has(w) || (!enforce && lx.pairs.some((p) => p.word === w));
+      if (valid.has(a?.gloss) && eligible) grounded.set(a.gloss, w);
+    }
+    const out = g.filter((x) => valid.has(x) && (known.has(x) || grounded.has(x)));
+    if (enforce) lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
+    const used = new Set([...grounded].filter(([gl]) => out.includes(gl)).map(([, w]) => w));
+    return { glosses: timeFirst(out), unknown: lx.unknown.filter((w) => !used.has(w)) };
   };
 
 
@@ -197,9 +247,16 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
     if (deviceFriendly) {
       if (warming) await warming; // only the on-device path waits for Nano to load
       const r = await callModel(hybrid, text, lx);
-      const out = { glosses: clean(r.glosses), unknown: r.unknown };
+      let added = r.added;
+      let checked = "";
+      if (r.source === "on_device" && added.length) {
+        const meaning = new Map(signs.map((x) => [x.id, x.en] as [string, string]));
+        added = await verifyAdded(verifier, added, meaning);
+        checked = ` · self-check kept ${added.length}/${r.added.length}`;
+      }
+      const out = clean(r.glosses, added, r.source === "on_device");
       writeCache(key, out);
-      return done({ ...out, source: r.source, route: r.source === "on_device" ? "short English → Nano" : "Nano unavailable → cloud" });
+      return done({ ...out, source: r.source, route: (r.source === "on_device" ? "short English → Nano" : "Nano unavailable → cloud") + checked });
     }
     if (online) {
       // Don't let a slow or failing cloud call keep the user waiting: after 7 s use the dictionary.
@@ -209,7 +266,7 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
         callModel(cloud, text, lx),
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`cloud timeout (${limit / 1000} s)`)), limit)),
       ]);
-      const out = { glosses: clean(r.glosses), unknown: r.unknown };
+      const out = clean(r.glosses, r.added, false);
       writeCache(key, out);
       return done({ ...out, source: "in_cloud", route: lang === "tr" ? "Turkish → cloud" : "long sentence → cloud" });
     }
