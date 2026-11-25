@@ -77,14 +77,15 @@ npm run dev               # http://localhost:5173
 
 ## Results
 
-Measured with [`/eval.html`](https://tid-hybrid.web.app/eval) on Nov 24, 2026 (Chrome 157, Windows laptop, Gemini Nano on-device, `gemini-3.5-flash-lite` in the cloud, cache off). Recall = share of the expected signs that were produced; precision = share of produced signs that were expected.
+Measured with [`/eval.html`](https://tid-hybrid.web.app/eval) (Chrome 157, Windows laptop, Gemini Nano on-device, `gemini-3.5-flash-lite` in the cloud, cache off). Recall = share of the expected signs that were produced; precision = share of produced signs that were expected.
 
 | Test set | Sentences | Recall | Precision | Avg latency |
 |---|---|---|---|---|
-| **Unseen**: written after all tuning, never used to change the code | 10 (5 EN, 5 TR) | **97%** | **100%** | 2.1 s |
-| Tuned: the sentences we improved the dictionary on | 20 (10 EN, 10 TR) | 100% | 98% | 2.9 s |
+| **Unseen, first run** (Nov 24): written after all tuning, never used to change the code | 10 (5 EN, 5 TR) | **97%** | **100%** | 2.1 s |
+| Unseen, after general grammar fixes (Nov 25): negation, stacked suffixes, consonant softening; no sentence-specific changes | 10 | 100% | 100% | 2.5 s |
+| Tuned: the sentences we improved the dictionary on (Nov 25) | 20 (10 EN, 10 TR) | 100% | 99% | 2.9 s |
 
-By route (unseen set): on-device Nano 5/5 sentences fully correct, ~3.5 s warm · cloud Gemini 2/2 correct, ~1.7 s · offline dictionary 89% recall, ~0.3 s.
+By route (Nov 25, all 30 sentences): cloud Gemini ~1.3 s, on-device Nano ~4 s including the self-check of model-added signs. The self-check ran on 9 of 15 English sentences and rejected most of the extra signs Nano proposed.
 
 The first on-device request after opening the page takes 13–18 s while Chrome loads Nano into memory; the app starts this warm-up on the first click or key press.
 
