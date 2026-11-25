@@ -33,7 +33,9 @@ Every response shows a badge: 🟢 On-device · 🔵 Cloud · ⚪ Cached · 🟠
 - on-device: `onDeviceParams.promptOptions.responseConstraint` with a JSON schema whose glosses are an **enum of the 226 IDs**;
 - in the cloud: `inCloudParams.generationConfig.responseSchema` (a plain string array, since a 226-value enum is too large for the cloud schema), followed by validation against the vocabulary.
 
-**Dictionary hints.** Before calling a model, a fast Turkish/English dictionary matches what it can (with Turkish suffix stripping) and passes those matches to the model as hints. The model handles the rest: synonyms, words with no direct match, and TİD word order. A deterministic grammar rule then moves time expressions to the front, as TİD requires.
+**Dictionary hints.** Before calling a model, a fast Turkish/English dictionary matches what it can (Turkish suffix stripping including stacked suffixes and consonant softening, English inflections, negation) and passes those matches to the model as hints. The model handles the rest: synonyms, words with no direct match, and TİD word order. A deterministic grammar rule then moves time expressions to the front, as TİD requires.
+
+**Grounded, self-checked additions.** Small on-device models tend to fill unknown words with unrelated signs. So a sign the model adds beyond the dictionary is kept only if the model names the sentence word it comes from, and, on-device, only if a second short Gemini Nano call confirms that the word really means that sign. The cloud model may also correct a wrong dictionary match (e.g. *kaç* = "how many", not "run away").
 
 **Other Firebase products**
 - **App Check** (reCAPTCHA Enterprise in production, debug provider on localhost) protects the Gemini API.
@@ -88,7 +90,7 @@ The first on-device request after opening the page takes 13–18 s while Chrome 
 
 **Known limitations**
 - **Vocabulary:** 226 signs (AUTSL). Common words such as *go*, *come* or *here* have no sign; they are shown as text under the figure instead of being guessed.
-- **Grammar:** output is a sequence of isolated signs in a simplified TİD order (time words first). Facial grammar, classifiers and spatial verbs are not modelled.
+- **Grammar:** output is a sequence of isolated signs in a simplified TİD order: time words first, and negation as the sign *hayır* right after the negated sign ("I don't like coffee" → BEN SEVMEK HAYIR …). Facial grammar (e.g. the head shake that also marks negation), classifiers and spatial verbs are not modelled.
 - **Turkish morphology offline:** the dictionary strips common suffixes but misses some combinations (e.g. *arkadaşımla*, "with my friend").
 - **On-device language:** Gemini Nano supports English but not Turkish output, so Turkish input goes to the cloud when online and to the dictionary when offline.
 - **Rate limits:** on the free tier, bursts of cloud requests can be rejected; the app then pauses the cloud for 30 s and answers from the dictionary.

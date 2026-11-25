@@ -23,7 +23,7 @@ export interface TranslateResult {
   ms: number;
 }
 
-const CACHE_KEY = "tid-cache-v11"; // bump when translation logic changes, so stale results are dropped
+const CACHE_KEY = "tid-cache-v12"; // bump when translation logic changes, so stale results are dropped
 
 let ready: Promise<{ hybrid: any; cloud: any; verifier: any; index: Map<string, string>; signs: SignEntry[]; knobs: Knobs }> | null = null;
 
@@ -231,7 +231,15 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
       if (valid.has(a?.gloss) && eligible) grounded.set(a.gloss, w);
     }
     const out = g.filter((x) => valid.has(x) && (known.has(x) || grounded.has(x)));
-    if (enforce) lx.pairs.forEach((p, i) => { if (!out.includes(p.id)) out.splice(Math.min(i, out.length), 0, p.id); });
+    if (enforce) {
+      // Re-insert dictionary signs the model dropped, counting repeats ("brother … sister" → kardes twice).
+      const need = new Map<string, number>();
+      lx.pairs.forEach((p) => need.set(p.id, (need.get(p.id) ?? 0) + 1));
+      lx.pairs.forEach((p, i) => {
+        const have = out.filter((x) => x === p.id).length;
+        if (have < need.get(p.id)!) out.splice(Math.min(i, out.length), 0, p.id);
+      });
+    }
     const used = new Set([...grounded].filter(([gl]) => out.includes(gl)).map(([, w]) => w));
     return { glosses: timeFirst(out), unknown: lx.unknown.filter((w) => !used.has(w)) };
   };
