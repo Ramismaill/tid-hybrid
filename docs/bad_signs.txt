@@ -1,0 +1,48 @@
+# 226/226 işaret kontrol edildi, 47 kötü
+aile – hareket anlaşılmıyor
+ayakkabi – hareket anlaşılmıyor
+bal – hareket anlaşılmıyor
+caydanlik – hareket anlaşılmıyor
+cekic – hareket anlaşılmıyor
+devirmek – el kopuyor / uçuyor
+fil – hareket anlaşılmıyor
+futbol – hareket anlaşılmıyor
+gostermek – hareket anlaşılmıyor
+gulmek – hareket anlaşılmıyor
+hakli – el kopuyor / uçuyor
+helal – el kayıp / donuk
+ilgilenmemek – el kayıp / donuk
+kahvalti – hareket anlaşılmıyor
+kardes – hareket anlaşılmıyor
+kavsak – hareket anlaşılmıyor
+kimlik – hareket anlaşılmıyor
+kiyma – hareket anlaşılmıyor
+kopek – hareket anlaşılmıyor
+masallah – hareket anlaşılmıyor
+melek – el kayıp / donuk
+neden – hareket anlaşılmıyor
+pastirma – hareket anlaşılmıyor
+salca – hareket anlaşılmıyor
+sampiyon – hareket anlaşılmıyor
+semsiye – hareket anlaşılmıyor
+senet – hareket anlaşılmıyor
+serbest – hareket anlaşılmıyor
+sinir – hareket anlaşılmıyor
+tarih – hareket anlaşılmıyor
+tehlike – hareket anlaşılmıyor
+telefon – hareket anlaşılmıyor
+terzi – hareket anlaşılmıyor
+turuncu – hareket anlaşılmıyor
+un – hareket anlaşılmıyor
+var – hareket anlaşılmıyor
+vergi – hareket anlaşılmıyor
+yapmak – hareket anlaşılmıyor
+yarabandi – hareket anlaşılmıyor
+yardim – hareket anlaşılmıyor
+yasak – hareket anlaşılmıyor
+yatak – hareket anlaşılmıyor
+yavas – hareket anlaşılmıyor
+yildiz – hareket anlaşılmıyor
+yol – hareket anlaşılmıyor
+yorgun – hareket anlaşılmıyor
+yumurta – hareket anlaşılmıyor
