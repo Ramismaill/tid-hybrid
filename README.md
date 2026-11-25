@@ -75,7 +75,23 @@ npm run dev               # http://localhost:5173
 
 ## Results
 
-_Filled in from `/eval.html` (online and offline runs)._
+Measured with [`/eval.html`](https://tid-hybrid.web.app/eval) on Nov 24, 2026 (Chrome 157, Windows laptop, Gemini Nano on-device, `gemini-3.5-flash-lite` in the cloud, cache off). Recall = share of the expected signs that were produced; precision = share of produced signs that were expected.
+
+| Test set | Sentences | Recall | Precision | Avg latency |
+|---|---|---|---|---|
+| **Unseen**: written after all tuning, never used to change the code | 10 (5 EN, 5 TR) | **97%** | **100%** | 2.1 s |
+| Tuned: the sentences we improved the dictionary on | 20 (10 EN, 10 TR) | 100% | 98% | 2.9 s |
+
+By route (unseen set): on-device Nano 5/5 sentences fully correct, ~3.5 s warm · cloud Gemini 2/2 correct, ~1.7 s · offline dictionary 89% recall, ~0.3 s.
+
+The first on-device request after opening the page takes 13–18 s while Chrome loads Nano into memory; the app starts this warm-up on the first click or key press.
+
+**Known limitations**
+- **Vocabulary:** 226 signs (AUTSL). Common words such as *go*, *come* or *here* have no sign; they are shown as text under the figure instead of being guessed.
+- **Grammar:** output is a sequence of isolated signs in a simplified TİD order (time words first). Facial grammar, classifiers and spatial verbs are not modelled.
+- **Turkish morphology offline:** the dictionary strips common suffixes but misses some combinations (e.g. *arkadaşımla*, "with my friend").
+- **On-device language:** Gemini Nano supports English but not Turkish output, so Turkish input goes to the cloud when online and to the dictionary when offline.
+- **Rate limits:** on the free tier, bursts of cloud requests can be rejected; the app then pauses the cloud for 30 s and answers from the dictionary.
 
 ## Data
 

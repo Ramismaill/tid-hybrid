@@ -140,6 +140,11 @@ async function callModel(model: any, text: string, hint: Hint) {
 /** Call once after the first user interaction to load Nano before the first real translation. */
 let warming: Promise<void> | null = null;
 let cloudCalls = 0;
+// When Gemini answers "too many requests" (free-tier rate limit), skip the cloud for a while
+// instead of failing on every sentence. The dictionary answers in the meantime.
+const COOLDOWN_MS = 30_000;
+let cloudPausedUntil = 0;
+const isRateLimit = (e: unknown) => /429|RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(String((e as any)?.message ?? e));
 export function warmUp(): Promise<void> {
   return (warming ??= doWarm());
 }
@@ -184,7 +189,8 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
 
   const lang = detectLang(text);
   const words = key.split(" ").length;
-  const online = navigator.onLine && hasCloudConfig && knobs.enableCloud;
+  const cloudPaused = Date.now() < cloudPausedUntil;
+  const online = navigator.onLine && hasCloudConfig && knobs.enableCloud && !cloudPaused;
   const deviceFriendly = lang === "en" && words <= knobs.maxDeviceWords;
 
   try {
@@ -208,9 +214,11 @@ export async function translate(text: string, opts: { noCache?: boolean } = {}):
       return done({ ...out, source: "in_cloud", route: lang === "tr" ? "Turkish → cloud" : "long sentence → cloud" });
     }
   } catch (e) {
+    if (isRateLimit(e)) cloudPausedUntil = Date.now() + COOLDOWN_MS;
     console.warn("[translate] model path failed, using lexicon", e);
   }
-  const route = !hasCloudConfig && navigator.onLine ? "no cloud config yet → local lexicon"
+  const route = Date.now() < cloudPausedUntil ? "cloud busy (rate limit) → local lexicon"
+    : !hasCloudConfig && navigator.onLine ? "no cloud config yet → local lexicon"
     : online ? "model error → local lexicon" : "offline → local lexicon";
   return done({ glosses: timeFirst(lx.glosses), unknown: lx.unknown, source: "local_lexicon", route });
 }
