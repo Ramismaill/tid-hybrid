@@ -1,0 +1,183 @@
+<!doctype html>
+<html>
+  <body
+    style="margin: 0; background: #1a1a2e; color: #eee; font-family: sans-serif"
+  >
+    <div
+      style="
+        padding: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      "
+    >
+      <b id="title" style="font-size: 22px"></b>
+      <span id="pos"></span>
+      <span id="mark" style="font-weight: bold"></span>
+      <span id="flags" style="font-family: monospace; color: #fbbf24"></span>
+    </div>
+    <div
+      style="
+        padding: 0 8px 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      "
+    >
+      <input
+        id="note"
+        placeholder="Not (B'den önce yaz, opsiyonel)"
+        size="40"
+      />
+      <select id="sp">
+        <option selected>0.75</option>
+        <option>1</option>
+      </select>
+      <button id="dl">bad_signs.txt indir</button>
+      <span id="count"></span>
+      <span style="opacity: 0.7"
+        >G = iyi · B = kötü · R = tekrar · ← → gez</span
+      >
+    </div>
+    <canvas id="c" style="width: 100vw; height: 78vh; display: block"></canvas>
+    <script type="module">
+      import { createPlayer } from "/src/avatar/player.ts";
+      import { loadVocab, getSign } from "/src/vocab.ts";
+
+      const all = (await loadVocab()).signs;
+      // review.html?bad → only the signs already marked bad (to add reasons)
+      const onlyBad = new URLSearchParams(location.search).has("bad");
+      const KEY = "tid-review-v1";
+      let marks = {};
+      try { marks = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+      const signs = onlyBad ? all.filter((s) => marks[s.id]?.ok === false) : all;
+      const REASONS = {
+        "1": "el kopuyor / uçuyor",
+        "2": "el kayıp / donuk",
+        "3": "yarım / kesik",
+        "4": "hareket anlaşılmıyor",
+        "5": "anlam uyuşmuyor",
+      };
+      const $ = (id) => document.getElementById(id);
+      const save = () => {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(marks));
+        } catch {}
+      };
+
+      const player = createPlayer($("c"));
+      player.setSpeed(0.75);
+      $("sp").onchange = (e) => player.setSpeed(+e.target.value);
+
+      // Start at the first sign that has no mark yet.
+      let i = Math.max(
+        0,
+        signs.findIndex((s) => !marks[s.id]),
+      );
+
+      // How often each hand is missing in the raw recording (all 21 points collapsed).
+      async function flags(id) {
+        const d = await getSign(id);
+        const n = d.length / 225;
+        const missing = (base) => {
+          let bad = 0;
+          for (let f = 0; f < n; f++) {
+            let minX = 1e9,
+              maxX = -1e9,
+              minY = 1e9,
+              maxY = -1e9;
+            for (let k = 0; k < 21; k++) {
+              const x = d[f * 225 + base + k * 3],
+                y = d[f * 225 + base + k * 3 + 1];
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y);
+              maxY = Math.max(maxY, y);
+            }
+            if (maxX - minX < 0.05 && maxY - minY < 0.05) bad++;
+          }
+          return Math.round((100 * bad) / n);
+        };
+        const l = missing(99),
+          r = missing(162);
+        return `kayıp el: L ${l}% · R ${r}%` + (l > 50 || r > 50 ? "  ⚠" : "");
+      }
+
+      function refresh() {
+        const bad = signs.filter((s) => marks[s.id]?.ok === false).length;
+        const done = signs.filter((s) => marks[s.id]).length;
+        $("count").textContent =
+          `${done}/${signs.length} işaretlendi · ${bad} kötü`;
+        const m = marks[signs[i].id];
+        $("mark").textContent = !m
+          ? ""
+          : m.ok
+            ? "✓ iyi"
+            : `✗ kötü ${m.note ? "— " + m.note : ""}`;
+        $("mark").style.color = m?.ok ? "#4ade80" : "#f87171";
+      }
+
+      async function show() {
+        const s = signs[i];
+        $("title").textContent = `${s.tr}  (${s.id})  —  ${s.en}`;
+        $("pos").textContent = `${i + 1} / ${signs.length}`;
+        $("note").value = marks[s.id]?.note ?? "";
+        refresh();
+        $("flags").textContent = await flags(s.id);
+        player.playSequence([s.id]);
+      }
+
+      const go = (d) => {
+        i = Math.min(signs.length - 1, Math.max(0, i + d));
+        show();
+      };
+      const markAs = (ok) => {
+        marks[signs[i].id] = ok
+          ? { ok: true }
+          : { ok: false, note: $("note").value.trim() };
+        save();
+        go(1);
+      };
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target === $("note")) {
+          // typing a note: Enter = bad
+          if (e.key === "Enter") {
+            markAs(false);
+            $("note").blur();
+          }
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if (k === "g") markAs(true);
+        else if (k === "b") markAs(false);
+        else if (REASONS[e.key]) {
+          $("note").value = REASONS[e.key];
+          markAs(false);
+        } else if (k === "r") show();
+        else if (e.key === "ArrowRight") go(1);
+        else if (e.key === "ArrowLeft") go(-1);
+      });
+
+      $("dl").onclick = () => {
+        const bad = all.filter((s) => marks[s.id]?.ok === false);
+        const done = all.filter((s) => marks[s.id]).length;
+        const lines = bad.map(
+          (s) => `${s.id} – ${marks[s.id].note || "sebep yazılmadı"}`,
+        );
+        const text =
+          `# ${done}/${all.length} işaret kontrol edildi, ${bad.length} kötü\n` +
+          lines.join("\n") +
+          "\n";
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+        a.download = "bad_signs.txt";
+        a.click();
+      };
+
+      show();
+    </script>
+  </body>
+</html>
