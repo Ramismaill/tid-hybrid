@@ -1,14 +1,11 @@
 import { translate, detectLang, deviceProgress, warmUp } from "./translate";
 import { createPlayer } from "./avatar/player";
 import { SAMPLE_SENTENCES } from "./samples";
+import { loadVocab } from "./vocab";
 
 type TranslationSource = "on_device" | "in_cloud" | "cache" | "local_lexicon";
 
-interface VocabEntry {
-  tr?: string;
-}
-
-type VocabMap = Record<string, string | VocabEntry>;
+type VocabMap = Record<string, string>;
 
 const BADGE_META: Record<TranslationSource, { icon: string; label: string }> = {
   on_device: { icon: "🟢", label: "On-device" },
@@ -24,48 +21,11 @@ function formatFallbackTurkish(rawId: string): string {
 }
 
 function getTurkishLabel(glossId: string, vocab: VocabMap): string {
-  const entry = vocab[glossId];
-  if (typeof entry === "string" && entry.trim().length > 0) {
-    return entry.trim();
-  }
-  if (entry && typeof entry === "object" && typeof entry.tr === "string" && entry.tr.trim().length > 0) {
-    return entry.tr.trim();
+  const label = vocab[glossId];
+  if (typeof label === "string" && label.trim().length > 0) {
+    return label.trim();
   }
   return formatFallbackTurkish(glossId);
-}
-
-async function loadVocabTrMap(): Promise<VocabMap> {
-  try {
-    const response = await fetch("/data/vocab.json", { cache: "no-store" });
-    if (!response.ok) return {};
-    const data: unknown = await response.json();
-    if (Array.isArray(data)) {
-      const map: VocabMap = {};
-      for (const item of data) {
-        if (item && typeof item === "object") {
-          const rec = item as { id?: unknown; gloss?: unknown; key?: unknown; tr?: unknown };
-          const key =
-            typeof rec.id === "string"
-              ? rec.id
-              : typeof rec.gloss === "string"
-                ? rec.gloss
-                : typeof rec.key === "string"
-                  ? rec.key
-                  : undefined;
-          if (key && typeof rec.tr === "string" && rec.tr.trim().length > 0) {
-            map[key] = rec.tr.trim();
-          }
-        }
-      }
-      return map;
-    }
-    if (data && typeof data === "object") {
-      return data as VocabMap;
-    }
-  } catch {
-    // Fallback to normalized gloss label when vocab.json cannot be loaded
-  }
-  return {};
 }
 
 function initUI(): void {
@@ -92,6 +52,7 @@ function initUI(): void {
   let vocabMap: VocabMap = {};
   let currentGlosses: string[] = [];
   let isTranslating = false;
+  let playbackToken = 0;
 
   let warmedUp = false;
   const handleFirstInteraction = (): void => {
@@ -209,6 +170,8 @@ function initUI(): void {
     isTranslating = true;
     translateBtn.disabled = true;
     translateBtn.textContent = "Translating…";
+    playbackToken += 1;
+    const myToken = playbackToken;
     player.stop();
     updateDownloadProgress();
 
@@ -219,16 +182,28 @@ function initUI(): void {
       const result = await translate(text);
       updateDownloadProgress();
 
-      currentGlosses = Array.isArray(result.glosses) ? result.glosses : [];
-      renderChips(currentGlosses, -1);
+      const glosses = Array.isArray(result.glosses) ? result.glosses : [];
+      currentGlosses = glosses;
+      renderChips(glosses, -1);
       renderUnknown(Array.isArray(result.unknown) ? result.unknown : []);
       renderBadge(result.source as TranslationSource, Number(result.ms) || 0);
 
-      if (currentGlosses.length > 0) {
-        await player.playSequence(currentGlosses, (_id: string, index: number) => {
-          renderChips(currentGlosses, index);
-        });
-        renderChips(currentGlosses, -1);
+      isTranslating = false;
+      translateBtn.disabled = false;
+      translateBtn.textContent = "Translate";
+
+      if (glosses.length > 0) {
+        void player
+          .playSequence(glosses, (_id: string, index: number) => {
+            if (playbackToken === myToken) {
+              renderChips(glosses, index);
+            }
+          })
+          .then(() => {
+            if (playbackToken === myToken) {
+              renderChips(glosses, -1);
+            }
+          });
       }
     } catch {
       setError("Could not complete the translation right now. Please try again.");
@@ -246,8 +221,8 @@ function initUI(): void {
     void runTranslation(input.value);
   });
 
-  void loadVocabTrMap().then((loaded) => {
-    vocabMap = loaded;
+  void loadVocab().then((v) => {
+    vocabMap = Object.fromEntries(v.signs.map((s) => [s.id, s.tr]));
     if (currentGlosses.length > 0) {
       renderChips(currentGlosses, -1);
     }
