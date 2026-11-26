@@ -1,18 +1,61 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TİD Hybrid</title>
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#0f172a" />
-    <script type="module" src="/src/pwa.ts"></script>
-  </head>
-  <body>
-    <input id="in" value="Hello, how are you?" size="40" />
-    <button id="go">Run</button>
-    <pre id="out"></pre>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TİD Hybrid</title>
+  <!-- ⚠️ IMPORTANT: paste the 4 existing PWA lines from your current index.html here
+       (manifest link, theme-color meta, apple-touch-icon, etc.). Do NOT delete them. -->
+  <script type="module" src="/src/ui.ts"></script>
+</head>
+<body>
+  <a class="skip" href="#text">Skip to text box</a>
+
+  <header class="top">
+    <div>
+      <h1>TİD Hybrid</h1>
+      <p class="sub">Turkish Sign Language, on-device, in the cloud, offline</p>
+    </div>
+    <div class="status">
+      <span id="net" class="pill" role="status" aria-live="polite">Online</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Sign language avatar">
+      <canvas id="avatar" aria-label="Avatar signing the translation" role="img"></canvas>
+      <p id="unknown" class="unknown" aria-live="polite"></p>
+    </section>
+
+    <section class="meta" aria-label="Translation details">
+      <span id="badge" class="pill badge" role="status" aria-live="polite" hidden></span>
+      <div class="speed" role="group" aria-label="Playback speed">
+        <button type="button" data-speed="0.75" aria-label="Speed 0.75 times">0.75×</button>
+        <button type="button" data-speed="1" aria-label="Speed 1 times" aria-pressed="true">1×</button>
+        <button type="button" data-speed="1.5" aria-label="Speed 1.5 times">1.5×</button>
+      </div>
+    </section>
+
+    <div id="progress-wrap" class="progress" hidden>
+      <label for="progress">Downloading on-device model</label>
+      <progress id="progress" max="1" value="0"></progress>
+    </div>
+
+    <ol id="chips" class="chips" aria-label="Sign glosses"></ol>
+
+    <section class="input" aria-label="Translate text">
+      <label for="text">Type a sentence (English or Turkish)</label>
+      <div class="row">
+        <input id="text" type="text" autocomplete="off" placeholder="I am going to school" />
+        <button id="go" type="button" class="primary" aria-label="Translate to Turkish Sign Language">Translate</button>
+      </div>
+      <p id="lang" class="hint">Language: auto</p>
+    </section>
+
+    <section class="samples" aria-label="Sample sentences">
+      <h2>Try one</h2>
+      <div id="samples" class="sample-list"></div>
+    </section>
+  </main>
+</body>
 </html>
