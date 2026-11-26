@@ -22,78 +22,83 @@
       </header>
 
       <main class="main-content">
-        <section class="hero-section" aria-label="Sign language avatar and gloss sequence">
+        <section class="hero-section" aria-label="Sign language avatar">
           <div class="avatar-frame">
             <canvas id="avatar" class="avatar-canvas" aria-label="Turkish Sign Language avatar"></canvas>
           </div>
-
-          <div
-            id="gloss-chips"
-            class="gloss-chips"
-            role="list"
-            aria-label="Sign sequence"
-            aria-live="polite"
-          ></div>
-
-          <p id="unknown-caption" class="unknown-caption" aria-live="polite"></p>
         </section>
 
-        <section class="controls-section" aria-label="Translation controls">
-          <form id="translate-form" class="translate-row" novalidate>
-            <label for="sentence-input" class="visually-hidden">Enter text to translate</label>
-            <input
-              id="sentence-input"
-              class="text-input"
-              type="text"
-              placeholder="Type a sentence or try an example"
-              autocomplete="off"
-            />
-            <button id="translate-btn" class="btn btn-primary" type="submit">
-              Translate
-            </button>
-          </form>
+        <div class="side-panel">
+          <section class="controls-section" aria-label="Translation controls">
+            <form id="translate-form" class="translate-row" novalidate>
+              <label for="sentence-input" class="visually-hidden">Enter text to translate</label>
+              <input
+                id="sentence-input"
+                class="text-input"
+                type="text"
+                placeholder="Type a sentence or try an example"
+                autocomplete="off"
+              />
+              <button id="translate-btn" class="btn btn-primary" type="submit">
+                Translate
+              </button>
+            </form>
 
-          <div id="download-progress" class="download-progress" hidden aria-live="polite">
-            <div class="download-progress-track" aria-hidden="true">
-              <div id="download-progress-fill" class="download-progress-fill"></div>
+            <div id="download-progress" class="download-progress" hidden aria-live="polite">
+              <div class="download-progress-track" aria-hidden="true">
+                <div id="download-progress-fill" class="download-progress-fill"></div>
+              </div>
+              <span id="download-progress-label" class="download-progress-label"></span>
             </div>
-            <span id="download-progress-label" class="download-progress-label"></span>
-          </div>
 
-          <p id="error-message" class="error-message" role="alert" hidden></p>
+            <p id="error-message" class="error-message" role="alert" hidden></p>
 
-          <div class="meta-bar">
-            <span id="source-badge" class="source-badge" aria-live="polite"></span>
+            <div class="meta-bar">
+              <span id="source-badge" class="source-badge" aria-live="polite"></span>
 
-            <div class="speed-group" role="group" aria-label="Playback speed">
-              <button type="button" class="speed-btn" data-speed="0.75">0.75×</button>
-              <button type="button" class="speed-btn is-active" data-speed="1" aria-pressed="true">1×</button>
-              <button type="button" class="speed-btn" data-speed="1.5">1.5×</button>
+              <div class="speed-group" role="group" aria-label="Playback speed">
+                <button type="button" class="speed-btn" data-speed="0.75">0.75×</button>
+                <button type="button" class="speed-btn is-active" data-speed="1" aria-pressed="true">1×</button>
+                <button type="button" class="speed-btn" data-speed="1.5">1.5×</button>
+              </div>
             </div>
-          </div>
 
-          <div class="samples-block" aria-label="Sample sentences">
-            <span class="samples-label">Try one</span>
-            <div id="sample-pills" class="sample-pills"></div>
-          </div>
-        </section>
+            <div class="sequence-panel" aria-label="Sign sequence output">
+              <div
+                id="gloss-chips"
+                class="gloss-chips"
+                role="list"
+                aria-label="Sign sequence"
+                aria-live="polite"
+              ></div>
+
+              <p id="unknown-caption" class="unknown-caption" aria-live="polite"></p>
+            </div>
+
+            <div class="samples-block" aria-label="Sample sentences">
+              <span class="samples-label">Try one</span>
+              <div id="sample-pills" class="sample-pills"></div>
+            </div>
+          </section>
+
+          <footer class="site-footer">
+            <section aria-label="How it works">
+              <h2 class="footer-heading">How it works</h2>
+              <ul class="how-it-works-list">
+                <li>On-device runs locally in the browser for fast, private translation.</li>
+                <li>Cloud translation handles broader phrasing when connected to the network.</li>
+                <li>Offline mode uses cached signs and the local dictionary without network access.</li>
+              </ul>
+            </section>
+            <nav class="footer-links" aria-label="Project links">
+              <a href="https://github.com/Ramismaill/tid-hybrid" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a href="/eval">Evaluation (/eval)</a>
+            </nav>
+          </footer>
+        </div>
       </main>
-
-      <footer class="site-footer">
-        <section aria-label="How it works">
-          <h2 class="footer-heading">How it works</h2>
-          <ul class="how-it-works-list">
-            <li>On-device runs locally in the browser for fast, private translation.</li>
-            <li>Cloud translation handles broader phrasing when connected to the network.</li>
-            <li>Offline mode uses cached signs and the local dictionary without network access.</li>
-          </ul>
-        </section>
-        <nav class="footer-links" aria-label="Project links">
-          <a href="https://github.com/Ramismaill/tid-hybrid" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="/eval">Evaluation (/eval)</a>
-        </nav>
-      </footer>
     </div>
 
     <script type="module" src="/src/ui.ts"></script>
-  </body></html>
+  </body>
+</html>
