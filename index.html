@@ -1,61 +1,99 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TİD Hybrid</title>
-  <!-- ⚠️ IMPORTANT: paste the 4 existing PWA lines from your current index.html here
-       (manifest link, theme-color meta, apple-touch-icon, etc.). Do NOT delete them. -->
-  <script type="module" src="/src/ui.ts"></script>
-</head>
-<body>
-  <a class="skip" href="#text">Skip to text box</a>
+<!doctype html><html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TİD Hybrid</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#12121f" />
+    <script type="module" src="/src/pwa.ts"></script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand-group">
+          <h1 class="app-title">TİD Hybrid</h1>
+          <p class="app-tagline">Turkish Sign Language – on-device, in the cloud, offline</p>
+        </div>
+        <span id="connectivity-pill" class="status-pill" role="status" aria-live="polite">
+          Online
+        </span>
+      </header>
 
-  <header class="top">
-    <div>
-      <h1>TİD Hybrid</h1>
-      <p class="sub">Turkish Sign Language, on-device, in the cloud, offline</p>
+      <main class="main-content">
+        <section class="hero-section" aria-label="Sign language avatar and gloss sequence">
+          <div class="avatar-frame">
+            <canvas id="avatar" class="avatar-canvas" aria-label="Turkish Sign Language avatar"></canvas>
+          </div>
+
+          <div
+            id="gloss-chips"
+            class="gloss-chips"
+            role="list"
+            aria-label="Sign sequence"
+            aria-live="polite"
+          ></div>
+
+          <p id="unknown-caption" class="unknown-caption" aria-live="polite"></p>
+        </section>
+
+        <section class="controls-section" aria-label="Translation controls">
+          <form id="translate-form" class="translate-row" novalidate>
+            <label for="sentence-input" class="visually-hidden">Enter text to translate</label>
+            <input
+              id="sentence-input"
+              class="text-input"
+              type="text"
+              placeholder="Type a sentence or try an example"
+              autocomplete="off"
+            />
+            <button id="translate-btn" class="btn btn-primary" type="submit">
+              Translate
+            </button>
+          </form>
+
+          <div id="download-progress" class="download-progress" hidden aria-live="polite">
+            <div class="download-progress-track" aria-hidden="true">
+              <div id="download-progress-fill" class="download-progress-fill"></div>
+            </div>
+            <span id="download-progress-label" class="download-progress-label"></span>
+          </div>
+
+          <p id="error-message" class="error-message" role="alert" hidden></p>
+
+          <div class="meta-bar">
+            <span id="source-badge" class="source-badge" aria-live="polite"></span>
+
+            <div class="speed-group" role="group" aria-label="Playback speed">
+              <button type="button" class="speed-btn" data-speed="0.75">0.75×</button>
+              <button type="button" class="speed-btn is-active" data-speed="1" aria-pressed="true">1×</button>
+              <button type="button" class="speed-btn" data-speed="1.5">1.5×</button>
+            </div>
+          </div>
+
+          <div class="samples-block" aria-label="Sample sentences">
+            <span class="samples-label">Try one</span>
+            <div id="sample-pills" class="sample-pills"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <section aria-label="How it works">
+          <h2 class="footer-heading">How it works</h2>
+          <ul class="how-it-works-list">
+            <li>On-device runs locally in the browser for fast, private translation.</li>
+            <li>Cloud translation handles broader phrasing when connected to the network.</li>
+            <li>Offline mode uses cached signs and the local dictionary without network access.</li>
+          </ul>
+        </section>
+        <nav class="footer-links" aria-label="Project links">
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="/eval">Evaluation (/eval)</a>
+        </nav>
+      </footer>
     </div>
-    <div class="status">
-      <span id="net" class="pill" role="status" aria-live="polite">Online</span>
-    </div>
-  </header>
 
-  <main>
-    <section class="stage" aria-label="Sign language avatar">
-      <canvas id="avatar" aria-label="Avatar signing the translation" role="img"></canvas>
-      <p id="unknown" class="unknown" aria-live="polite"></p>
-    </section>
-
-    <section class="meta" aria-label="Translation details">
-      <span id="badge" class="pill badge" role="status" aria-live="polite" hidden></span>
-      <div class="speed" role="group" aria-label="Playback speed">
-        <button type="button" data-speed="0.75" aria-label="Speed 0.75 times">0.75×</button>
-        <button type="button" data-speed="1" aria-label="Speed 1 times" aria-pressed="true">1×</button>
-        <button type="button" data-speed="1.5" aria-label="Speed 1.5 times">1.5×</button>
-      </div>
-    </section>
-
-    <div id="progress-wrap" class="progress" hidden>
-      <label for="progress">Downloading on-device model</label>
-      <progress id="progress" max="1" value="0"></progress>
-    </div>
-
-    <ol id="chips" class="chips" aria-label="Sign glosses"></ol>
-
-    <section class="input" aria-label="Translate text">
-      <label for="text">Type a sentence (English or Turkish)</label>
-      <div class="row">
-        <input id="text" type="text" autocomplete="off" placeholder="I am going to school" />
-        <button id="go" type="button" class="primary" aria-label="Translate to Turkish Sign Language">Translate</button>
-      </div>
-      <p id="lang" class="hint">Language: auto</p>
-    </section>
-
-    <section class="samples" aria-label="Sample sentences">
-      <h2>Try one</h2>
-      <div id="samples" class="sample-list"></div>
-    </section>
-  </main>
-</body>
-</html>
+    <script type="module" src="/src/ui.ts"></script>
+  </body></html>
