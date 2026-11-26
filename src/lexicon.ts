@@ -99,6 +99,9 @@ export function buildIndex(signs: SignEntry[]): Map<string, string> {
       if (last !== stem && last.length >= 5 && !idx.has(VERB + last)) idx.set(VERB + last, s.id);
     }
   }
+  // Drop aliases that point to signs no longer offered (e.g. excluded broken recordings).
+  const ids = new Set(signs.map((x) => x.id));
+  for (const [k, v] of idx) if (!ids.has(v)) idx.delete(k);
   return idx;
 }
 

@@ -9,7 +9,7 @@ const BADGE: Record<string, string> = {
   cache: "⚪ Cached", local_lexicon: "🟠 Offline dictionary",
 };
 const SAMPLES = [
-  "Hello, how are you?", "I am tired, I need medicine", "Where is the pharmacy?",
+  "Hello, how are you?", "I need medicine, where is the pharmacy?", "My mother is sick",
   "Yarın annemle hastaneye gideceğim, doktor bekliyor", "Polisi ara, kaza oldu", "Teşekkür ederim, hoşça kal",
 ];
 

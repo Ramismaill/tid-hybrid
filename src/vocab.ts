@@ -7,8 +7,14 @@ export interface Vocab { frames: number; dims: number; fps: number; signs: SignE
 let vocabP: Promise<Vocab> | null = null;
 let signsP: Promise<Float16Array> | null = null;
 
+// Signs whose recording is technically broken (hand detaches or freezes), found in the
+// 226-sign review (docs/bad_signs.txt). They stay in signs.bin but are never offered.
+export const EXCLUDED = new Set(["devirmek", "hakli", "helal", "ilgilenmemek", "melek"]);
+
 export function loadVocab(): Promise<Vocab> {
-  return (vocabP ??= fetch("/data/vocab.json").then((r) => r.json()));
+  return (vocabP ??= fetch("/data/vocab.json")
+    .then((r) => r.json())
+    .then((v: Vocab) => ({ ...v, signs: v.signs.filter((s) => !EXCLUDED.has(s.id)) })));
 }
 
 export function loadSignData(): Promise<Float16Array> {
