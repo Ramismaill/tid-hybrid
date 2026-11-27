@@ -29,9 +29,9 @@ All model calls go through the Firebase AI Logic Web SDK (`firebase/ai`). See [`
 
 Every response shows a badge: 🟢 On-device · 🔵 Cloud · ⚪ Cached · 🟠 Offline dictionary.
 
-**Constrained output.** The models may only answer with gloss IDs from our 226-sign vocabulary, so they can't invent signs the figure can't play:
-- on-device: `onDeviceParams.promptOptions.responseConstraint` with a JSON schema whose glosses are an **enum of the 226 IDs**;
-- in the cloud: `inCloudParams.generationConfig.responseSchema` (a plain string array, since a 226-value enum is too large for the cloud schema), followed by validation against the vocabulary.
+**Constrained output.** The models may only answer with gloss IDs from our 221-sign vocabulary, so they can't invent signs the figure can't play:
+- on-device: `onDeviceParams.promptOptions.responseConstraint` with a JSON schema whose glosses are an **enum of the 221 IDs**;
+- in the cloud: `inCloudParams.generationConfig.responseSchema` (a plain string array, since a 221-value enum is too large for the cloud schema), followed by validation against the vocabulary.
 
 **Dictionary hints.** Before calling a model, a fast Turkish/English dictionary matches what it can (Turkish suffix stripping including stacked suffixes and consonant softening, English inflections, negation) and passes those matches to the model as hints. The model handles the rest: synonyms, words with no direct match, and TİD word order. A deterministic grammar rule then moves time expressions to the front, as TİD requires.
 
@@ -54,7 +54,7 @@ Every response shows a badge: 🟢 On-device · 🔵 Cloud · ⚪ Cached · 🟠
                   │                         │
                   └──── offline / error ────┴──► local dictionary 🟠
                                 │
-                     gloss IDs (226-sign vocab)
+                     gloss IDs (221-sign vocab)
                                 │
                 public/data/signs.bin (landmarks) ──► signing figure (Three.js)
 ```
@@ -94,7 +94,7 @@ By route (Nov 25, all 30 sentences): cloud Gemini ~1.3 s, on-device Nano ~4 s in
 The first on-device request after opening the page takes 13–18 s while Chrome loads Nano into memory; the app starts this warm-up on the first click or key press.
 
 **Known limitations**
-- **Vocabulary:** 226 signs (AUTSL). Common words such as *go*, *come* or *here* have no sign; they are shown as text under the figure instead of being guessed.
+- **Vocabulary:** 221 playable signs (of AUTSL's 226 classes; 5 recordings with technical defects are excluded, see `docs/bad_signs.txt`). Common words such as *go*, *come* or *here* have no sign; they are shown as text under the figure instead of being guessed.
 - **Grammar:** output is a sequence of isolated signs in a simplified TİD order: time words first, and negation as the sign *hayır* right after the negated sign ("I don't like coffee" → BEN SEVMEK HAYIR …). Facial grammar (e.g. the head shake that also marks negation), classifiers and spatial verbs are not modelled.
 - **Turkish morphology offline:** the dictionary strips common suffixes but misses some combinations (e.g. *arkadaşımla*, "with my friend").
 - **On-device language:** Gemini Nano supports English but not Turkish output, so Turkish input goes to the cloud when online and to the dictionary when offline.
@@ -102,7 +102,7 @@ The first on-device request after opening the page takes 13–18 s while Chrome 
 
 ## Data
 
-`public/data/signs.bin` holds 226 TİD signs × 64 frames × 225 values (MediaPipe Holistic pose 33 + left hand 21 + right hand 21 keypoints, xyz, shoulder-centered, float16), about 6.5 MB, loaded once and cached for offline use. For each sign we picked the medoid recording, preferring takes where both hands were detected, so the figure plays a clean, typical version of every sign. `public/data/vocab.json` maps gloss IDs to Turkish and English. Both are built by [`tools/make_signs.py`](tools/make_signs.py) from the AUTSL dataset (see Credits).
+`public/data/signs.bin` holds all 226 AUTSL signs (221 are offered by the app) × 64 frames × 225 values (MediaPipe Holistic pose 33 + left hand 21 + right hand 21 keypoints, xyz, shoulder-centered, float16), about 6.5 MB, loaded once and cached for offline use. For each sign we picked the medoid recording, preferring takes where both hands were detected, so the figure plays a clean, typical version of every sign. `public/data/vocab.json` maps gloss IDs to Turkish and English. Both are built by [`tools/make_signs.py`](tools/make_signs.py) from the AUTSL dataset (see Credits).
 
 ## What was built during the submission period (from Nov 23, 2026)
 
@@ -111,7 +111,7 @@ Everything in this repository was written during the hackathon. All commits are 
 - Hybrid translation layer on Firebase AI Logic (`src/translate.ts`): routing, on-device/cloud constrained output, dictionary hints, cache, fallback chain, warm-up via `initializeDeviceModel()`
 - App Check, Remote Config and Hosting setup
 - Offline Turkish/English dictionary with suffix stripping and TİD time-first ordering (`src/lexicon.ts`)
-- 226-sign vocabulary and landmark pack, up from 15 signs in our earlier prototype (`tools/`, `public/data/`)
+- Playable vocabulary expanded from 15 to 221 signs (of AUTSL's 226 classes; every sign visually checked by the team for animation quality, 5 technically broken ones excluded) (`tools/`, `public/data/`)
 - Browser signing figure and player, with no backend (`src/avatar/`)
 - UI, PWA/offline support, evaluation page
 

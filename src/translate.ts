@@ -7,7 +7,7 @@
 //      (Nano's supported output languages exclude Turkish)
 //   4. Offline + Turkish/long, or all models failed    → local lexicon (no model)
 //
-// Every model call is constrained to the 226 gloss ids via a JSON schema,
+// Every model call is constrained to the 221 offered gloss ids via a JSON schema,
 // so the model cannot invent signs the avatar can't play.
 import { getGenerativeModel, InferenceMode, Schema } from "firebase/ai";
 import { ai, hasCloudConfig, loadKnobs, type Knobs } from "./firebase";
@@ -35,12 +35,12 @@ function init() {
       properties: {
         glosses: Schema.array({ items: Schema.enumString({ enum: ids }) }),
         added: Schema.array({
-          // plain string (validated in clean()): a second 226-value enum would double Nano's constraint cost
+          // plain string (validated in clean()): a second 221-value enum would double Nano's constraint cost
           items: Schema.object({ properties: { word: Schema.string(), gloss: Schema.string() } }),
         }),
       },
     });
-    // Cloud Gemini rejects a 226-value enum ("too much branching"), so the cloud gets plain strings.
+    // Cloud Gemini rejects a 221-value enum ("too much branching"), so the cloud gets plain strings.
     // Safety is unchanged: the gloss list is in the system prompt and clean() drops any invalid id.
     const cloudSchema = Schema.object({
       properties: {
