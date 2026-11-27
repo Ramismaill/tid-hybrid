@@ -59,6 +59,10 @@ Every response shows a badge: 🟢 On-device · 🔵 Cloud · ⚪ Cached · 🟠
                 public/data/signs.bin (landmarks) ──► signing figure (Three.js)
 ```
 
+## How the signing figure works
+
+The avatar replays real sign recordings instead of generating motion: each sign comes from the AUTSL dataset as MediaPipe landmarks (33 body points and 21 points per hand, 64 frames). Before playback, every clip is cleaned in the browser: resting frames at the start and end, where the hands are low or still, are trimmed, each hand is re-attached to its wrist, and short gaps where a hand was not detected are filled from neighbouring frames. Because every sign was recorded by a different person, clips are normalised to one shoulder width, level shoulders and a fixed hip position, so the figure does not change size between words. Consecutive signs are joined with an eased transition whose length depends on how far the hands travel (8–13 frames), with an ease-in from the current pose and an ease-out back to rest. The landmarks are drawn as a stylised 2D figure in Three.js: capsule arms, a torso, a fixed-proportion head with a simple face, and hands with filled palms and outlined fingers drawn 1.3× larger, because handshape carries most of the meaning in sign language. When the hands overlap, the one closer to the camera is drawn on top. While idle, the figure breathes and blinks at only 15 fps, leaving the GPU free for Gemini Nano.
+
 ## Run it locally
 
 Requirements: Node 20+, Chrome desktop 139+.

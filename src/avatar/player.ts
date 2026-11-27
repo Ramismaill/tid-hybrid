@@ -344,7 +344,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
 
   // Auto-framing, in shoulder-widths: from above the head down to just below the
   // resting hands, wide enough for both arms. Tweak these to zoom in or out.
-  const FRAME_TOP = 0.95, FRAME_BOTTOM = 1.75, FRAME_SIDE = 1.15, FRAME_MARGIN = 1.04;
+  const FRAME_TOP = 1.3, FRAME_BOTTOM = 2.05, FRAME_SIDE = 1.15, FRAME_MARGIN = 1.04;
   let bodyW = 0;
   const frame = () => {
     if (!bodyW) return;
@@ -435,6 +435,20 @@ export function createPlayer(canvas: HTMLCanvasElement) {
     }
   };
   requestAnimationFrame(loop);
+  // Show a calm resting figure right away, so the canvas is never empty on load.
+  (async () => {
+    const refWidth = await globalShoulderWidth();
+    const frames = await loadRaw("selam");
+    if (!frames || shown || runId) return;   // a sign already started playing
+    fillHands(frames);
+    anchorHands(frames);
+    normalizeClip(frames, refWidth);
+    scaleHands(frames, refWidth);
+    fillFace(frames, refWidth);
+    figure.setOpts({ bodyWidth: refWidth });
+    if (bodyW !== refWidth) { bodyW = refWidth; frame(); }
+    show(frames[frames.length - 1]);          // the recording's own resting pose
+  })();
 
   function stop() {
     runId++; // also cancels any playSequence still loading
