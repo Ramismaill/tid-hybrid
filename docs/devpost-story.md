@@ -2,7 +2,7 @@
 
 ## Inspiration
 
-Deaf people in Turkey communicate in Turkish Sign Language (TİD), and most hearing people around them don't know a single sign. Turkey's national disability database lists about 228,000 registered deaf and hard-of-hearing people (2021), and a census-based survey puts the number of people who cannot hear or have great difficulty hearing at about 836,000. The Ministry of Family and Social Services reports only 75 TİD interpreters across 53 provinces, and we could not find a published national total. Sources: [docs/impact.md](docs/impact.md).
+Deaf people in Turkey communicate in Turkish Sign Language (TİD), and most hearing people around them don't know a single sign. Turkey's national disability database lists about 228,000 registered deaf and hard-of-hearing people (2021), and a census-based survey puts the number of people who cannot hear or have great difficulty hearing at about 836,000. The Ministry of Family and Social Services reports only 75 TİD interpreters across 53 provinces, and we could not find a published national total. Sources: [docs/impact.md](https://github.com/Ramismaill/tid-hybrid/blob/main/docs/impact.md).
 
 The moments where a quick translation matters most (a pharmacy counter, a hospital desk, a police station) are also the moments where you can't count on a signal, and where you don't want private sentences sent to a server. That is exactly the problem hybrid AI solves: private and offline where possible, cloud where needed.
 
