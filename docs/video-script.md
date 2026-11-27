@@ -71,7 +71,7 @@
 > "Under the hood: everything runs on Firebase AI Logic hybrid inference.
 > Prefer on-device for short English, cloud for Turkish and long sentences.
 > App Check protects the Gemini API, and Remote Config lets us change the routing without a new release.
-> Small models sometimes invent signs, so every answer is limited to our 226 signs and checked against the sentence.
+> Small models sometimes invent signs, so every answer is limited to our 221 signs and checked against the sentence.
 > On sentences we never tuned on, we got 97 percent recall and 100 percent precision."
 
 ## Scene 8: Closing (≈20 s) · Tab 1
