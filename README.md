@@ -6,7 +6,7 @@ Type a sentence in English or Turkish. TİD Hybrid turns it into a sequence of T
 
 Built for the Google **#BuildHybridAI 2026** hackathon with **Firebase AI Logic** hybrid inference.
 
-> Demo: https://tid-hybrid.web.app · Video: https://youtu.be/AbC123xyz
+> Demo: https://tid-hybrid.web.app · Video: _link coming (YouTube)_
 
 ---
 
