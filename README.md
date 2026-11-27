@@ -77,7 +77,7 @@ npm run dev               # http://localhost:5173
 
 - **On-device mode:** enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`, restart Chrome, and check in DevTools that `await LanguageModel.availability()` returns `"available"`. Without this, the app uses the cloud.
 - **Cloud mode:** fill `.env` with your Firebase web config, register the App Check debug token printed in the console (Firebase console → App Check → Apps → Manage debug tokens), and enable the Gemini Developer API in AI Logic. With an empty `.env`, on-device and offline modes still work.
-- **Evaluation:** open `/eval.html`, click the page once, then **Run evaluation**. It translates 20 fixed English and Turkish sentences (cache off) and reports route, latency, recall and precision.
+- **Evaluation:** open `/eval.html`, click the page once, then **Run evaluation**. It translates 30 fixed English and Turkish sentences (cache off) and reports route, latency, recall and precision.
 
 ## Results
 
@@ -111,7 +111,7 @@ Everything in this repository was written during the hackathon. All commits are 
 - Hybrid translation layer on Firebase AI Logic (`src/translate.ts`): routing, on-device/cloud constrained output, dictionary hints, cache, fallback chain, warm-up via `initializeDeviceModel()`
 - App Check, Remote Config and Hosting setup
 - Offline Turkish/English dictionary with suffix stripping and TİD time-first ordering (`src/lexicon.ts`)
-- Playable vocabulary expanded from 15 to 221 signs (of AUTSL's 226 classes; every sign visually checked by the team for animation quality, 5 technically broken ones excluded) (`tools/`, `public/data/`)
+- Playable vocabulary expanded from 15 to 221 signs (of AUTSL's 226 classes; every sign was visually checked by the team for animation quality, and 5 technically broken ones were excluded) (`tools/`, `public/data/`)
 - Browser signing figure and player, with no backend (`src/avatar/`)
 - UI, PWA/offline support, evaluation page
 
