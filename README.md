@@ -6,7 +6,7 @@ Type a sentence in English or Turkish. TİD Hybrid turns it into a sequence of T
 
 Built for the Google **#BuildHybridAI 2026** hackathon with **Firebase AI Logic** hybrid inference.
 
-> Demo: https://tid-hybrid.web.app · Video: _link coming (YouTube)_
+> Demo: https://tid-hybrid.web.app · Video: https://youtu.be/AbC123xyz
 
 ---
 
@@ -106,7 +106,7 @@ The first on-device request after opening the page takes 13–18 s while Chrome 
 
 ## What was built during the submission period (from Nov 23, 2026)
 
-Everything in this repository was written during the hackathon. All commits are dated within the submission period.
+The code in this repository was written during the hackathon, except the pre-existing work listed in the next section. All commits are dated within the submission period.
 
 - Hybrid translation layer on Firebase AI Logic (`src/translate.ts`): routing, on-device/cloud constrained output, dictionary hints, cache, fallback chain, warm-up via `initializeDeviceModel()`
 - App Check, Remote Config and Hosting setup
