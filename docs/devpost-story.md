@@ -2,7 +2,7 @@
 
 ## Inspiration
 
-Deaf people in Turkey communicate in Turkish Sign Language (TİD), and most hearing people around them don't know a single sign. [TODO Maaz: number of deaf / hard-of-hearing people in Turkey and number of certified TİD interpreters, with sources from docs/impact.md.]
+Deaf people in Turkey communicate in Turkish Sign Language (TİD), and most hearing people around them don't know a single sign. Turkey's national disability database lists about 228,000 registered deaf and hard-of-hearing people (2021), and a census-based survey puts the number of people who cannot hear or have great difficulty hearing at about 836,000. The Ministry of Family and Social Services reports only 75 TİD interpreters across 53 provinces, and we could not find a published national total. Sources: [docs/impact.md](docs/impact.md).
 
 The moments where a quick translation matters most (a pharmacy counter, a hospital desk, a police station) are also the moments where you can't count on a signal, and where you don't want private sentences sent to a server. That is exactly the problem hybrid AI solves: private and offline where possible, cloud where needed.
 
@@ -47,7 +47,7 @@ Everything runs in the browser; there is no backend of our own.
 - On 10 sentences written after all tuning, the first run reached **97% recall and 100% precision** (`/eval.html`, reproducible in the browser).
 - Average latency of **~1.3 s in the cloud** and **~4 s fully on-device**, including the self-check.
 - The full app **works with Wi-Fi off**: page, on-device translation, dictionary and signing.
-- Grew from 15 playable signs in our earlier prototype to **221** (of AUTSL's 226 classes); every sign visually checked by our team for animation quality, 5 technically broken ones excluded.
+- Grew from 15 playable signs in our earlier prototype to **221** (of AUTSL's 226 classes); every sign was visually checked by our team for animation quality, and 5 technically broken ones were excluded.
 
 ## What we learned
 
@@ -62,6 +62,6 @@ Hybrid isn't just "fallback when offline". It's deciding, per request, which mod
 
 ## Built during the submission period
 
-Everything in the repository was written from Nov 23, 2026. Before the hackathon we had a university TİD project: MediaPipe landmark extraction for AUTSL, a 15-word Python text-to-sign prototype and a stick-figure renderer. We reused the extracted landmarks and rewrote and extended the rest for the browser. Details: the README sections "What was built during the submission period" and "Pre-existing work we reused".
+Everything in the repository was written since Nov 23, 2026. Before the hackathon we had a university TİD project: MediaPipe landmark extraction for AUTSL, a 15-word Python text-to-sign prototype and a stick-figure renderer. We reused the extracted landmarks and rewrote and extended the rest for the browser. Details: the README sections "What was built during the submission period" and "Pre-existing work we reused".
 
 **Team:** Ram İsmail (hybrid AI, Firebase) · Muhammet Ay (TİD data, signing figure) · Maaz Arish (UI/UX, docs, video)
