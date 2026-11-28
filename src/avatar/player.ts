@@ -344,7 +344,7 @@ export function createPlayer(canvas: HTMLCanvasElement) {
 
   // Auto-framing, in shoulder-widths: from above the head down to just below the
   // resting hands, wide enough for both arms. Tweak these to zoom in or out.
-  const FRAME_TOP = 1.3, FRAME_BOTTOM = 2.05, FRAME_SIDE = 1.15, FRAME_MARGIN = 1.04;
+  const FRAME_TOP = 1.3, FRAME_BOTTOM = 2.3, FRAME_SIDE = 1.15, FRAME_MARGIN = 1.04;
   let bodyW = 0;
   const frame = () => {
     if (!bodyW) return;
