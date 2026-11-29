@@ -117,7 +117,7 @@ The code in this repository was written during the hackathon, except the pre-exi
 
 ## Pre-existing work we reused
 
-From our earlier university project on TİD (2026, before the hackathon), **not** counted as new work:
+From our earlier university project on TİD ([TID_Turkish-sign-language](https://github.com/Ramismaill/TID_Turkish-sign-language)) (2026, before the hackathon), **not** counted as new work:
 - MediaPipe landmark extraction for AUTSL (`extract_landmarks.py`), which produced the landmark arrays we sample from
 - The idea and Turkish suffix list of a 15-word text-to-sign prototype (Python/FastAPI), rewritten here in TypeScript for the browser
 - A Three.js stick-figure renderer (`skeleton.ts`), which we port and extend in `src/avatar/`
